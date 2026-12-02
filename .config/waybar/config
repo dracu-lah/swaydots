@@ -131,8 +131,6 @@
   "custom/wf-recorder-status": {
     "exec": "~/.config/waybar/scripts/wf-recorder-status.sh",
     "return-type": "json",
-    "interval": 30,
-    "signal": 8,
     "on-click": "~/.config/sway/scripts/record.sh"
   }
 }

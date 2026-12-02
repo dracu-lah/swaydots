@@ -68,25 +68,18 @@ window#waybar {
     color: #ff0000;
   }
 }
-/* Default style for the module (e.g., when not recording) */
+/* REC badge: red pill, white text; the dot blinks from the script (two frames) */
 #custom-wf-recorder-status {
-  padding: 0 8px; /* Adjust padding as needed */
-  color: #61afef; /* Blue color for stopped (matches script) */
+  padding: 0 10px;
+  margin: 3px 4px;
+  border-radius: 10px;
+  background-color: transparent;
 }
 
-/* Style when wf-recorder is active */
 #custom-wf-recorder-status.recording {
-  color: #e06c75; /* Red color for recording (matches script) */
-  animation: pulse 1s infinite alternate; /* Optional: Add a subtle pulse effect */
-}
-
-@keyframes pulse {
-  from {
-    opacity: 0.8;
-  }
-  to {
-    opacity: 1;
-  }
+  background-color: #e06c75; /* keep in sync with BADGE_BG in wf-recorder-status.sh */
+  color: #ffffff;
+  font-weight: bold;
 }
 
 #disk.warning { color: #e5c07b; }

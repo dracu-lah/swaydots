@@ -120,6 +120,7 @@ bindsym Print exec $scripts/screenshot -f
 bindsym Shift+Print exec $scripts/screenshot -s
 bindsym $mod+Shift+v exec $scripts/clipboard.sh
 bindsym $mod+Shift+r exec $scripts/record.sh
+bindsym $mod+Mod1+Shift+r exec $scripts/record.sh menu
 
 ## Audio (wpctl follows the default sink: speakers, jack, USB, Bluetooth)
 bindsym --locked XF86AudioRaiseVolume exec $scripts/osd.sh volume up
