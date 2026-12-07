@@ -9,3 +9,4 @@ setup.sh
 ^/GEMINI\.md
 ^/\.github
 ^/\.aider\.conf\.yml
+^/\.claude

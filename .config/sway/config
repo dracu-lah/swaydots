@@ -44,7 +44,7 @@ include /etc/sway/config-vars.d/*
 # output HDMI-A-1 resolution 1920x1080@60hz position 0,0
 # output DP-1 position 0,0 scale 1.4
 
-output eDP-1 resolution 1920x1080@60hz position 1920,0
+output eDP-1 resolution 1920x1080@60hz scale 1.25 position 1920,0
 output * bg $wallpaper fill
 
 # Lid closed: hibernate. Lid open: make sure the panel is on.
@@ -90,13 +90,7 @@ client.focused_inactive  #000000 #000000 #ffffff
 # Battery: screen off at 2 min, suspend at 3 min.
 # AC:      screen off at 10 min, suspend at 30 min.
 # idle.sh skips the battery steps when plugged in, so nothing polls the charger.
-exec swayidle -w \
-    timeout 120  '$scripts/idle.sh bat screen-off' resume 'swaymsg "output * power on"' \
-    timeout 180  '$scripts/idle.sh bat suspend' \
-    timeout 600  '$scripts/idle.sh any screen-off' resume 'swaymsg "output * power on"' \
-    timeout 1800 '$scripts/idle.sh any suspend' \
-    before-sleep '$lock' \
-    lock '$lock'
+exec ~/.config/sway/scripts/idle-start.sh
 
 # Never idle while a window is fullscreen (videos, presentations)
 for_window [all] inhibit_idle fullscreen
@@ -119,6 +113,7 @@ bindsym Alt+c exec wl-color-picker clipboard
 bindsym Print exec $scripts/screenshot -f
 bindsym Shift+Print exec $scripts/screenshot -s
 bindsym $mod+Shift+v exec $scripts/clipboard.sh
+bindsym $mod+Shift+i exec $scripts/clip-path.sh
 bindsym $mod+Shift+r exec $scripts/record.sh
 bindsym $mod+Mod1+Shift+r exec $scripts/record.sh menu
 
@@ -139,6 +134,9 @@ bindsym --locked XF86MonBrightnessDown exec $scripts/osd.sh brightness down
 bindsym $mod+Shift+p exec $scripts/power-profile.sh
 bindsym $mod+Shift+b exec ~/.config/waybar/scripts/battery-info.sh
 bindsym $mod+Shift+d exec ~/.config/waybar/scripts/kcal/kcal.py --toggle
+bindsym $mod+n exec ~/.config/waybar/scripts/qs/qs.py --toggle --tab notifications
+bindsym $mod+Shift+n exec swaync-client -d -sw
+bindsym $mod+Shift+a exec ~/.config/waybar/scripts/qs/qs.py --toggle --tab settings
 bindsym $mod+x exec waylogout \
     --hide-cancel \
     --screenshots \
@@ -261,6 +259,7 @@ for_window [app_id="zenity"] floating enable
 for_window [app_id="imv"] floating enable
 for_window [app_id="blueman-manager"] floating enable
 for_window [app_id="pavucontrol"] floating enable
+for_window [app_id="float-tool"] floating enable, resize set width 80 ppt height 80 ppt, move position center
 for_window [app_id="wl-color-picker"] floating enable
 for_window [app_id="org.remmina.Remmina"] floating enable
 for_window [title="File Operation Progress"] floating enable
@@ -288,5 +287,13 @@ exec nm-applet --indicator
 exec blueman-applet
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
+
+# Notifications (swaync), low-battery alerts (the volume/brightness block is osd.py, started by osd.sh)
+exec swaync
+exec ~/.config/waybar/scripts/qs/notiflog.py --daemon
+exec ~/.config/waybar/scripts/qs/qs.py --daemon
+exec ~/.config/sway/scripts/battery-alert.sh
+# Calendar on hover: a transparent strip over the bar clock (one instance, pid file guards a second).
+# 36 = the settings gear module right of the waybar tray (18 icon + 6 + 12 padding, style.css .settings-i)
 
 include /etc/sway/config.d/*

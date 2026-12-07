@@ -22,13 +22,14 @@ fi
 echo "Installing Sway and essential packages..."
 sudo pacman -S --needed --noconfirm \
   sway swaylock swaybg swayidle \
-  bluez blueman dunst alacritty brightnessctl cliphist fd fzf grim \
+  bluez blueman swaync alacritty brightnessctl cliphist fd fzf grim \
   ly mpv nemo nemo-fileroller nwg-look pipewire pipewire-alsa \
   pipewire-audio pipewire-jack pipewire-pulse playerctl ripgrep slurp \
   tmux powertop thermald ttf-font-awesome ttf-jetbrains-mono-nerd waybar \
   wf-recorder wireplumber wl-clipboard wofi \
   stow zsh foot pamixer gnome-terminal lazygit \
-  xdg-desktop-portal-wlr xdg-desktop-portal imv polkit-gnome wlsunset wlr-randr
+  xdg-desktop-portal-wlr xdg-desktop-portal imv polkit-gnome wlsunset wlr-randr \
+  python-gobject gtk3 gtk-layer-shell librsvg
 
 # 3. Install AUR Packages
 echo "Installing AUR packages..."
