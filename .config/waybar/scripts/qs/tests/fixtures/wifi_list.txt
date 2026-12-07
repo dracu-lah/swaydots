@@ -1,0 +1,3 @@
+*:Dracu Fi:89:WPA1 WPA2
+ :Keralavision-Wifi-2.4G:29:WPA1 WPA2
+ :CORONA WiFi:22:WPA1 WPA2

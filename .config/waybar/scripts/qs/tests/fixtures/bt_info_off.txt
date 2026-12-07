@@ -1,0 +1,4 @@
+Device 00:1B:66:00:AA:BB
+	Name: Logitech MX Keys
+	Paired: yes
+	Connected: no

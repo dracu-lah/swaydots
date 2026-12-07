@@ -1,0 +1,2 @@
+Device 41:42:2B:AA:10:01 WH-1000XM4
+Device 00:1B:66:00:AA:BB Logitech MX Keys

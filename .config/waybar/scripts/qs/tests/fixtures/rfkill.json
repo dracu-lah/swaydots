@@ -1,0 +1,23 @@
+{
+   "rfkilldevices": [
+      {
+         "id": 1,
+         "type": "wlan",
+         "device": "dell-wifi",
+         "soft": "unblocked",
+         "hard": "unblocked"
+      },{
+         "id": 2,
+         "type": "bluetooth",
+         "device": "dell-bluetooth",
+         "soft": "blocked",
+         "hard": "unblocked"
+      },{
+         "id": 3,
+         "type": "wlan",
+         "device": "phy0",
+         "soft": "unblocked",
+         "hard": "unblocked"
+      }
+   ]
+}

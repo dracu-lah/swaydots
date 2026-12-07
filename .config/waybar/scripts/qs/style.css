@@ -1,0 +1,110 @@
+/* Quick settings panel. Pitch black, macOS Control Centre shapes: black surfaces with a hairline edge, active = white fill + black glyph. */
+* { font-family: "JetBrainsMono Nerd Font", monospace; font-size: 14px; color: #f2f2f7; }
+
+window.qs, window.qs-backdrop { background: transparent; }
+.shot-bg { background: linear-gradient(135deg, #5b6b8c, #8a6a7a); padding: 24px; }
+
+.qs-panel {
+    background-color: #000000;
+    border: none;
+    border-radius: 0;
+}
+.qs-page { padding: 8px; }
+scrolledwindow, viewport { background: transparent; }
+
+/* tiles */
+button.tile {
+    background-image: none; background-color: #000000; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 0; box-shadow: none;
+    padding: 10px 2px; min-height: 64px; min-width: 0; text-shadow: none;
+}
+button.tile:hover { background-color: #1c1c1e; }
+button.tile label { color: #f2f2f7; }
+button.tile.active { background-color: #ffffff; border-color: #ffffff; }
+button.tile.active:hover { background-color: #e5e5ea; }
+button.tile.active label { color: #000000; font-weight: bold; }
+button.tile:disabled { opacity: 0.4; }
+button.tile.pw { background-color: #1c1c1e; border: none; padding: 4px; min-height: 44px; }
+button.tile.pw:hover { background-color: #2c2c2e; }
+button.tile.pw label { font-size: 13px; }
+.powerbar { border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 8px; }
+.power-q { font-weight: bold; }
+button.danger {
+    background-image: none; background-color: #ff453a; border: 1px solid #ff453a; border-radius: 0; box-shadow: none;
+    padding: 2px 10px; min-height: 44px; text-shadow: none;
+}
+button.danger label { color: #000000; font-weight: bold; }
+button.danger:hover { background-color: #ff6961; }
+.tile-label { font-size: 14px; }
+
+/* rows */
+/* no card boxes: rows and the system block sit straight on the panel, divided by hairlines */
+.rows { background-color: transparent; border: none; border-radius: 0; }
+button.row-head {
+    background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none;
+    padding: 0 14px; min-height: 48px; text-shadow: none;
+}
+button.row-head:hover { background-color: #1c1c1e; }
+.row-title { color: #f2f2f7; }
+.row-value { color: #a1a1a6; }
+.row-sep { background-color: rgba(255, 255, 255, 0.12); min-height: 1px; }
+.row-body { padding: 2px 8px 10px 8px; }
+
+button.opt {
+    background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none;
+    padding: 4px 10px; min-height: 28px; text-shadow: none;
+}
+button.opt:hover { background-color: #1c1c1e; }
+button.opt.selected .opt-text { font-weight: bold; }
+.opt-sub { color: #a1a1a6; }
+.status { color: #a1a1a6; padding: 2px 10px; }
+.status.err { color: #ff6961; }
+.app-name { color: #a1a1a6; padding: 2px 4px 0 4px; }
+.batt-pct { font-size: 22px; font-weight: bold; }
+
+/* system card */
+button.stat-grid {
+    background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none;
+    padding: 12px 8px 10px 8px; text-shadow: none;
+}
+button.stat-grid:hover { background-color: #1c1c1e; }
+.stat-val { font-size: 16px; font-weight: bold; margin-top: 4px; }
+.stat-val.warn { color: #ffd60a; }
+.stat-val.crit { color: #ff453a; }
+.stat-cap { color: #a1a1a6; font-size: 11px; }
+
+/* tabs */
+.tabbar { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+button.tab {
+    background-image: none; background-color: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    box-shadow: none; padding: 0 8px; min-height: 44px; text-shadow: none;
+}
+button.tab:hover { background-color: #1c1c1e; }
+button.tab label { color: #a1a1a6; }
+button.tab.active { border-bottom-color: #ffffff; }
+button.tab.active label { color: #ffffff; font-weight: bold; }
+
+/* notifications tab */
+.notif-head { padding: 4px 2px 8px 6px; }
+button.chip {
+    background-image: none; background-color: transparent; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 0;
+    box-shadow: none; padding: 2px 10px; min-height: 28px; text-shadow: none;
+}
+button.chip:hover { background-color: #1c1c1e; }
+button.chip.on { background-color: #ffffff; }
+button.chip.on label { color: #000000; font-weight: bold; }
+button.chip:disabled { opacity: 0.35; }
+.notif { padding: 10px 6px; }
+.notif.critical { border-left: 2px solid #ff453a; padding-left: 10px; }
+.notif-app { color: #a1a1a6; font-size: 12px; }
+.notif-sum { font-weight: bold; }
+.notif-body { color: #d1d1d6; font-size: 13px; }
+button.notif-x { background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none; padding: 4px; min-width: 0; min-height: 0; }
+button.notif-x:hover { background-color: #1c1c1e; }
+
+/* keyboard focus */
+button:focus, button.tile:focus, button.row-head:focus, button.opt:focus, button.stat-grid:focus, button.tab:focus, button.chip:focus, button.notif-x:focus, button.danger:focus {
+    outline: 3px solid #0a84ff; outline-offset: -3px;
+}
+
+/* no dashed scroll indicators at the edges */
+undershoot.top, undershoot.bottom, overshoot.top, overshoot.bottom { background: none; }

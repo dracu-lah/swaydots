@@ -1,86 +1,60 @@
+/* Black flat bar. One font size, one padding, so everything sits on the same grid. */
 * {
-  /* General */
   border: none;
   border-radius: 0;
   font-family: "JetBrainsMono Nerd Font", monospace;
   font-size: 15px;
-  padding: 1px;
+  padding: 0;
+  margin: 0;
   min-height: 0;
 }
 
-#mode {
-  padding: 0 12px;
-  color: red;
-}
 window#waybar {
   background-color: black;
+  color: #ffffff;
 }
 
+/* left */
 #workspaces button {
-  padding: 0 5px;
+  padding: 0 10px;
   background-color: transparent;
   color: #ffffff;
 }
+#workspaces button:hover { background: rgba(255, 255, 255, 0.15); }
+#workspaces button.focused { background: white; color: black; }
+#workspaces button.urgent { background-color: #eb4d4b; }
+#mode { padding: 0 12px; color: #ff5555; }
 
-#workspaces button:hover {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-#workspaces button.focused {
-  background: white;
-  color: black;
-}
-
-#workspaces button.urgent {
-  background-color: #eb4d4b;
-}
-
-@keyframes blink {
-  to {
-    color: #ffffff;
-  }
-}
-
-#idle_inhibitor,
-#pulseaudio,
-#pulseaudio.microphone,
-#network,
-#cpu,
-#memory,
-#disk,
-#temperature,
-#battery,
-#clock,
-#custom-clock,
-#tray {
-  padding: 0 8px;
-  margin: 0 3px;
+/* right: an icon, then its value; groups are separated by the text's right padding */
+.notify-i, .bat-icon { padding: 0 2px 0 10px; }
+.bri-i, .mic-i, .spk-i { padding: 0 5px; }
+#custom-notify, #battery {
+  padding: 0 6px 0 0;
   color: #ffffff;
 }
+#custom-clock { padding: 0 14px 0 10px; color: #ffffff; }
+#tray { padding: 0 8px; }
 
-#temperature.critical {
-  color: #ffffff;
-  animation: critical-blink 1s linear infinite alternate;
+.notify-i:hover, .bri-i:hover, .mic-i:hover, .spk-i:hover, .bat-icon:hover,
+#custom-notify:hover, #battery:hover, #custom-clock:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
-@keyframes critical-blink {
-  to {
-    color: #ff0000;
-  }
-}
+/* states */
+#battery.warning { color: #e5c07b; }
+#battery.critical { color: #ff453a; }
+#battery.charging, #battery.plugged { color: #30d158; }
+#custom-notify.unread { font-weight: bold; }
+
 /* REC badge: red pill, white text; the dot blinks from the script (two frames) */
 #custom-wf-recorder-status {
   padding: 0 10px;
-  margin: 3px 4px;
+  margin: 5px 4px;
   border-radius: 10px;
   background-color: transparent;
 }
-
 #custom-wf-recorder-status.recording {
   background-color: #e06c75; /* keep in sync with BADGE_BG in wf-recorder-status.sh */
   color: #ffffff;
   font-weight: bold;
 }
-
-#disk.warning { color: #e5c07b; }
-#disk.critical { color: #ff5555; }

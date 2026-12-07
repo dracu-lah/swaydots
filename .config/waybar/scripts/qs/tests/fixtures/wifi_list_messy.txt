@@ -1,0 +1,7 @@
+ :Cafe\: Free:61:
+*:Home\\Net:80:WPA2
+ :Home\\Net:55:WPA2
+ :Guest:--:
+ ::40:WPA2
+ :Neighbour:33:WPA1 WPA2
+ :Neighbour:70:WPA1 WPA2

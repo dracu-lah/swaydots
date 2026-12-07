@@ -1,0 +1,205 @@
+/* swaync 0.12 (GTK4). Class names taken from /etc/xdg/swaync/style.css.
+   The old dunst look: black, square, 1px white frame, fade only (no slide). */
+
+:root {
+  --cc-bg: #000000;
+  --noti-border-color: #ffffff;
+  --noti-bg: 0, 0, 0;
+  --noti-bg-alpha: 1;
+  --noti-bg-darker: #000000;
+  --noti-bg-hover: #1a1a1a;
+  --noti-bg-focus: rgba(255, 255, 255, 0.10);
+  --noti-close-bg: rgba(255, 255, 255, 0.12);
+  --noti-close-bg-hover: rgba(255, 255, 255, 0.22);
+  --text-color: rgb(255, 255, 255);
+  --text-color-soft: rgba(255, 255, 255, 0.78);
+  --text-color-disabled: rgb(160, 160, 165);
+  --bg-selected: #ffffff;
+  --notification-icon-size: 40px;
+  --notification-group-icon-size: 28px;
+  --border: 1px solid var(--noti-border-color);
+  --border-radius: 0;
+  --font-size-body: 13px;
+  --font-size-summary: 14px;
+  --notification-shadow: none;
+  --hover-tranistion: background 0.12s ease-in-out;
+  --hover-transition: var(--hover-tranistion);
+}
+
+* {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+}
+
+/* Control center panel */
+.control-center {
+  background: var(--cc-bg);
+  color: var(--text-color);
+  border: var(--border);
+  border-radius: 0;
+  padding: 4px;
+}
+
+.control-center .control-center-list-placeholder {
+  opacity: 1;
+  color: var(--text-color-disabled);
+  font-size: 15px;
+  padding: 24px;
+}
+
+.control-center .control-center-list .notification {
+  box-shadow: none;
+}
+
+/* Toasts: floating, flush under the bar */
+.floating-notifications {
+  background: transparent;
+  margin-top: 0;
+  margin-right: 0;
+}
+
+.floating-notifications .notification {
+  box-shadow: var(--notification-shadow);
+}
+
+.notification-row .notification-background {
+  padding: 4px 8px;
+}
+
+.notification-row .notification-background .notification {
+  background: rgba(var(--noti-bg), 0.98);
+}
+
+.notification-row .notification-background .notification.critical {
+  border-color: rgba(255, 69, 58, 0.7);
+}
+
+.notification-row:focus .notification-background .notification,
+.notification-row .notification-background .notification:focus-within {
+  border-color: var(--bg-selected);
+}
+
+.notification-row .notification-background .notification .notification-default-action {
+  padding: 8px;
+  color: var(--text-color);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .image {
+  border-radius: 0;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+  font-size: var(--font-size-summary);
+  font-weight: bold;
+  color: var(--text-color);
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--text-color-soft);
+  margin-right: 28px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  font-size: var(--font-size-body);
+  color: var(--text-color-soft);
+}
+
+.notification-row .notification-background .notification .notification-action > button {
+  border-radius: 0;
+  background: var(--noti-close-bg);
+  color: var(--text-color);
+  border: none;
+  min-height: 32px;
+}
+
+.notification-row .notification-background .notification .notification-action > button:hover {
+  background: var(--noti-close-bg-hover);
+}
+
+.close-button {
+  margin-top: 8px;
+  margin-right: 8px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Groups per app */
+.notification-group .notification-group-headers .notification-group-header {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.notification-group .notification-group-buttons button {
+  border-radius: 0;
+  background: var(--noti-close-bg);
+  color: var(--text-color);
+  border: none;
+}
+
+.notification-group .notification-group-buttons button:hover {
+  background: var(--noti-close-bg-hover);
+}
+
+.notification-group.collapsed.not-expanded {
+  opacity: 0.6;
+}
+
+/* Widgets */
+.widget {
+  margin: 6px 8px;
+  padding: 4px 8px;
+  border-radius: 0;
+  color: var(--text-color);
+}
+
+.widget-title > label {
+  font-size: 18px;
+  font-weight: bold;
+  margin-right: 8px;
+}
+
+.widget-title > button {
+  margin-left: 8px;
+  padding: 6px 14px;
+  border-radius: 0;
+  border: none;
+  background: var(--noti-close-bg);
+  color: var(--text-color);
+  font-size: 14px;
+}
+
+.widget-title > button:hover {
+  background: var(--noti-close-bg-hover);
+}
+
+.widget-dnd {
+  background: rgba(var(--noti-bg), 1);
+  padding: 10px 14px;
+}
+
+.widget-dnd label {
+  font-size: 14px;
+  color: var(--text-color);
+}
+
+.widget-dnd switch {
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.16);
+  border: none;
+}
+
+.widget-dnd switch:checked {
+  background: rgb(48, 209, 88);
+}
+
+.widget-dnd switch slider {
+  border-radius: 0;
+  background: #ffffff;
+}
+
+button:focus-visible,
+switch:focus-visible {
+  outline: 2px solid var(--bg-selected);
+  outline-offset: 1px;
+}

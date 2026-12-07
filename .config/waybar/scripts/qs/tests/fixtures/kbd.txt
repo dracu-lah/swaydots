@@ -1,0 +1,1 @@
+dell::kbd_backlight,leds,0,0%,2

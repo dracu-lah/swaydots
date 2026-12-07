@@ -1,0 +1,22 @@
+Dracu Fi:802-11-wireless
+lo:loopback
+ 8425946111:802-11-wireless
+ 8425946111-5G:802-11-wireless
+Airtel_Udyata_Airtel:802-11-wireless
+CONFIDENT:802-11-wireless
+CORONA WiFi:802-11-wireless
+FTTH-5G:802-11-wireless
+GPON:802-11-wireless
+KVISION-199:802-11-wireless
+Miatoll:802-11-wireless
+moto edge 60 pro_8912:802-11-wireless
+Paku F5:802-11-wireless
+Paku F5 1:802-11-wireless
+Paku F5 2:802-11-wireless
+POCO F4:802-11-wireless
+POCO F5:802-11-wireless
+POCO F5_4142:802-11-wireless
+POCO F5_6093:802-11-wireless
+Sequia 5gz:802-11-wireless
+TP-LINK_5E1ABD:802-11-wireless
+Wifi Modem:802-11-wireless

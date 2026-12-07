@@ -1,0 +1,5 @@
+Device 41:42:2B:AA:10:01
+	Name: WH-1000XM4
+	Paired: yes
+	Trusted: yes
+	Connected: yes

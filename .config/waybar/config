@@ -1,133 +1,80 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 10,
-  "spacing": 5,
+  "height": 32,
+  "spacing": 0,
 
-  "modules-left": [
-    "sway/workspaces", "sway/mode",
-  ],
-  "modules-center": [
-
-  ],
+  // Everything on the right; only the workspaces stay left. One tap does the main thing:
+  // the bell opens the tabbed panel (Notifications | Settings), NOTIFS the notifications, the clock the calendar,
+  // the network text copies the IP. Nothing essential needs a right click, middle click or scroll.
+  "modules-left": ["sway/workspaces", "sway/mode"],
+  "modules-center": [],
   "modules-right": [
-    "custom/night_light",
-    "idle_inhibitor",
-    "pulseaudio",
-
-    "network",
-    "cpu",
-    "memory",
-    "disk",
-    "temperature",
-
+    "image#notify-i", "custom/notify",
+    "custom/wf-recorder-status",
+    "image#bri-i",
+    "image#mic-i",
+    "image#spk-i",
+    "image#bat-icon", "battery",
     "custom/clock",
-    "battery",
-    "tray",
-    "custom/wf-recorder-status"
+    "tray"
   ],
-  "custom/night_light": {
-      "format": "{}",
-      "exec": "~/.config/waybar/scripts/toggle_night_light.sh status",
-      "on-click": "~/.config/waybar/scripts/toggle_night_light.sh toggle",
-      "interval": 60,
-      "signal": 9,
-      "tooltip-format": "Night Light: {alt}",
-      "class": "night-light"
-  },
-  "idle_inhibitor": {
-    "start-activated": true,
-    "format": "{icon}",
-    "format-icons": {
-      "activated": "",
-      "deactivated": ""
-    }
+
+  "sway/workspaces": {
+    "disable-scroll": false,
+    "all-outputs": false
   },
 
-  "pulseaudio": {
-    "format": " {icon}  {volume}%  {format_source} ",
-    "format-bluetooth": "{volume}% {icon} {format_source}",
-    "format-bluetooth-muted": " {icon} {format_source}",
-    "format-muted": " {format_source}",
-    "format-source": "",
-    "format-source-muted": "",
-    "format-icons": {
-      "headphone": "",
-      "hands-free": "",
-      "headset": "",
-      "phone": "",
-      "portable": "",
-      "car": "",
-      "default": ["", "", ""]
-    },
-    "on-click": "pavucontrol"
-  },
 
-  "network": {
-    "format-wifi": "  {essid}",
-    "format-ethernet": " {ipaddr}",
-    "format-disconnected": "",
-    "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
-    "on-click": "nmtui"
-  },
+  // Sound state icons: always shown, struck while muted (an image module cannot hide itself)
+  // Brightness: tap opens a brightness popover, scroll changes it (on-screen block).
+  "image#bri-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh brightness", "interval": 3600, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section bri", "on-scroll-up": "~/.config/sway/scripts/osd.sh brightness up", "on-scroll-down": "~/.config/sway/scripts/osd.sh brightness down" },
 
-  "cpu": {
-    "format": " {usage:02}%",
-    "tooltip": false,
-    "interval": 3
-  },
+  // Microphone: always shown, struck while muted. Tap opens the sound popover (input device, mute, level).
+  "image#mic-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh mic", "interval": 2, "signal": 13, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section in" },
+  "image#spk-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh speaker", "interval": 2, "signal": 11, "size": 16, "tooltip": false, "on-scroll-up": "~/.config/sway/scripts/osd.sh volume up; pkill -RTMIN+11 -x waybar", "on-scroll-down": "~/.config/sway/scripts/osd.sh volume down; pkill -RTMIN+11 -x waybar", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section out" },
 
-  "memory": {
-    "format": " {used:0.1f}GB",
-    "tooltip-format": "{used:0.1f}GB / {total:0.1f}GB"
-  },
 
-  "disk": {
-    "path": "/",
-    "interval": 60,
-    "unit": "GiB",
-    "format": "\uf0a0 {specific_used:0.0f}GB",
-    "tooltip-format": "{specific_used:0.0f}GB / {specific_total:0.0f}GB used ({percentage_used}%), {specific_free:0.0f}GB free",
-    "states": { "warning": 85, "critical": 95 },
-    "on-click": "alacritty -e sh -c 'command -v ncdu >/dev/null && ncdu ~ || { du -xsh ~/* ~/.[!.]* 2>/dev/null | sort -rh | head -25; read x; }'"
-  },
 
-  "temperature": {
-    "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
-    "input-filename": "temp1_input",
-    "critical-threshold": 80,
-    "format": "{icon} {temperatureC}°C",
-    "format-icons": ["", "", "", "", ""],
+  // Apple-style battery glyph (green with a pulsing bolt while charging, red at 20% or less)
+  "image#bat-icon": {
+    "exec": "~/.config/waybar/scripts/battery-icon.sh status",
+    "interval": 1,
+    "size": 24,
     "tooltip": false
   },
 
+  "battery": {
+    "states": { "warning": 30, "critical": 15 },
+    "format": "{capacity}%",
+    "tooltip-format": "{capacity}% {timeTo}\n{power} W\nHealth: {health}%\nCycles: {cycles}",
+    "interval": 5
+  },
+
+  // swaync: bell (struck while Do Not Disturb is on) and the unread count. Tap opens the notifications.
+  "image#notify-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh notify", "interval": 2, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle", "on-click-right": "swaync-client -d -sw" },
+
+  "custom/notify": {
+    "exec": "~/.config/waybar/scripts/notify-label.sh",
+    "return-type": "json",
+    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle",
+    "on-click-right": "swaync-client -d -sw"
+  },
+
+  // Tap opens the calendar (a second tap, Esc or a tap outside closes it)
   "custom/clock": {
     "exec": "~/.config/waybar/scripts/kcal/clock.sh",
     "return-type": "json",
     "interval": 30,
+    "tooltip": false,
     "on-click": "~/.config/waybar/scripts/kcal/kcal.py --toggle"
   },
 
   "tray": {
     "icon-size": 18,
-    "spacing": 5
+    "spacing": 8
   },
-  "battery": {
-    "states": {
-      "warning": 30,
-      "critical": 15
-    },
-    "format": "{icon} {capacity}%",
-    "format-charging": "󱐋 {capacity}%",
-    "format-plugged": "󱐌 {capacity}%",
-    "format-alt": "{time} {icon}",
-    "format-full": "󰠠 {capacity}%",
-    "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
-    "tooltip": true,
-    "tooltip-format": "{timeTo}\n{power} W\nHealth: {health}%\nCycles: {cycles}",
-    "interval": 5,
-    "on-click": "~/.config/waybar/scripts/battery-info.sh"
-  },
+
   "custom/wf-recorder-status": {
     "exec": "~/.config/waybar/scripts/wf-recorder-status.sh",
     "return-type": "json",

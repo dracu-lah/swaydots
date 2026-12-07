@@ -1,0 +1,1 @@
+intel_backlight,backlight,33600,35%,96000

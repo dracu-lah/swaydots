@@ -1,0 +1,2 @@
+[{"index":112,"mute":false,"volume":{"front-left":{"value":32768,"value_percent":"50%"},"front-right":{"value":32768,"value_percent":"50%"}},"properties":{"application.name":"Firefox","media.name":"Lofi stream"}},
+ {"index":130,"mute":true,"volume":{"mono":{"value":65536,"value_percent":"100%"}},"properties":{"application.process.binary":"mpv"}}]
