@@ -27,13 +27,14 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import GLib  # noqa: E402
 
 GLib.set_prgname("kcal")  # before Gtk starts: WM_CLASS / app_id "kcal", for window rules
-from gi.repository import Gdk, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, Gio, Gtk, Pango  # noqa: E402
 
 import data  # noqa: E402
 import malayalam as ml  # noqa: E402
 import settings  # noqa: E402
 
 PID = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or data.CACHE_DIR, "kcal.pid")
+PID_HOVER = PID + ".hover"  # the --hover daemon
 MONTHS = list(calendar.month_name)[1:]
 WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 CELL_W, CELL_H = 66, 62
@@ -72,8 +73,11 @@ def set_pointer(w, on):
 
 
 class Popup(Gtk.Window):
-    def __init__(self, cal, today, month, layer=True):
+    def __init__(self, cal, today, month, layer=True, hover=None, monitor=None):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.hover = hover  # the Hover controller when opened by the --hover daemon
+        self.monitor = monitor
+        self.pinned = False
         self.cal, self.today = cal, today
         self.year, self.month = month
         self.cells = {}
@@ -86,12 +90,28 @@ class Popup(Gtk.Window):
         self.set_resizable(False)
         if layer and not self.setup_layer():
             self.setup_floating()
-        self.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.KEY_PRESS_MASK)
+        self.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.KEY_PRESS_MASK
+                        | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
         self.connect("key-press-event", self.on_key)
+        self.connect("enter-notify-event", lambda *_: self.hover and self.hover.popup_over(True))
+        self.connect("leave-notify-event", self.on_leave)
         self.connect("scroll-event", self.on_scroll)
         self.build()
         self.next_txt = self.find_next()
         self.render()
+
+    @staticmethod
+    def layer_available():
+        if os.environ.get("KCAL_NO_LAYER"):
+            return False
+        try:
+            gi.require_version("GtkLayerShell", "0.1")
+            from gi.repository import GtkLayerShell as L
+        except (ValueError, ImportError):
+            return False
+        if hasattr(L, "is_supported"):
+            return L.is_supported()
+        return "Wayland" in type(Gdk.Display.get_default()).__name__
 
     def setup_layer(self):
         """Top-right overlay through gtk-layer-shell. False when the session has none (X11, GNOME,
@@ -108,16 +128,32 @@ class Popup(Gtk.Window):
                 return False
         elif "Wayland" not in type(Gdk.Display.get_default()).__name__:
             return False
+        self.L = L
         L.init_for_window(self)
         L.set_namespace(self, "kcal")
         L.set_layer(self, L.Layer.OVERLAY)
         L.set_anchor(self, L.Edge.TOP, True)
+        if self.monitor is not None:
+            L.set_monitor(self, self.monitor)
         L.set_anchor(self, L.Edge.RIGHT, True)
-        L.set_margin(self, L.Edge.TOP, 6)
-        L.set_margin(self, L.Edge.RIGHT, 6)
+        L.set_margin(self, L.Edge.TOP, 0)  # flush with the bar, so the pointer never crosses a gap
+        L.set_margin(self, L.Edge.RIGHT, 0)
         L.set_keyboard_mode(self, L.KeyboardMode.ON_DEMAND)
-        self.make_backdrop(L)
+        if not self.hover:  # a hover popup closes on leave; no click-outside backdrop until it is pinned
+            self.make_backdrop(L)
         return True
+
+    def on_leave(self, _w, ev):
+        # INFERIOR = the pointer only moved onto a child widget. GRAB = a month/year menu took it.
+        if self.hover and ev.detail != Gdk.NotifyType.INFERIOR:
+            self.hover.popup_over(False)
+        return False
+
+    def pin(self):
+        """Keep the popup open after the pointer leaves; a click outside (backdrop) or Esc closes it."""
+        if not self.pinned and getattr(self, "L", None) and not hasattr(self, "backdrop"):
+            self.make_backdrop(self.L)
+        self.pinned = True
 
     def setup_floating(self):
         """No layer-shell: an undecorated, always-on-top window by the pointer (X11; Wayland
@@ -262,6 +298,7 @@ class Popup(Gtk.Window):
         menu.show_all()
         menu.attach_to_widget(lb, None)
         self.menus.append(menu)
+        menu.connect("hide", lambda *_: self.hover and self.hover.schedule_close())
 
         def pop(w, _uri):
             menu.popup_at_widget(w, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, Gtk.get_current_event())
@@ -486,7 +523,10 @@ class Popup(Gtk.Window):
         if bd:
             bd.destroy()
         self.destroy()
-        Gtk.main_quit()
+        if self.hover:
+            self.hover.popup_closed(self)
+        else:
+            Gtk.main_quit()
 
     def set_cls(self, w, cls, on):
         ctx = w.get_style_context()
@@ -715,14 +755,203 @@ def alive(pid):
         return False
 
 
-def toggle_lock():
-    """Return True if we may open; False if a running instance was asked to close."""
+def read_pid(path):
     try:
-        with open(PID) as f:
+        with open(path) as f:
             pid = int(f.read().strip())
     except (OSError, ValueError):
-        pid = None
-    if pid and alive(pid) and pid != os.getpid():
+        return None
+    return pid if pid and alive(pid) and pid != os.getpid() else None
+
+
+TRAY_PAD, TRAY_ICON, TRAY_GAP = 16, 18, 8  # waybar "tray": style.css padding 0 8px, icon-size, spacing
+
+
+def tray_items():
+    """How many StatusNotifier items waybar's tray shows now, or None when nobody answers."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        r = bus.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+                          "org.freedesktop.DBus.Properties", "Get",
+                          GLib.Variant("(ss)", ("org.kde.StatusNotifierWatcher", "RegisteredStatusNotifierItems")),
+                          None, Gio.DBusCallFlags.NONE, 300, None)
+        return len(r.unpack()[0])
+    except GLib.Error:
+        return None
+
+
+def strip_right_offset(cfg=None, items=tray_items):
+    """Px between the right screen edge and the right edge of the clock, where the strip ends.
+    With hover_tray_auto it is the live tray width (it grows with every tray icon) plus
+    hover_right_offset; otherwise hover_right_offset alone."""
+    cfg = cfg or CFG
+    off = cfg["hover_right_offset"]
+    if cfg["hover_tray_auto"]:
+        n = items()
+        if n:
+            off += TRAY_PAD + n * TRAY_ICON + (n - 1) * TRAY_GAP
+    return off
+
+
+class Hover:
+    """The --daemon: a transparent strip over the clock on each monitor opens the popup on
+    hover. It stays while the pointer is on the strip, the popup or one of its menus, and closes
+    shortly after the pointer leaves all of them. A click pins it open (Esc, a click outside or
+    another click on the strip closes it)."""
+    OPEN_MS, CLOSE_MS = 120, 350
+
+    def __init__(self):
+        self.pop = None
+        self.triggers = {}  # Gdk.Monitor -> window
+        self.t_over = self.p_over = False
+        self.mon = None
+        self.open_id = self.close_id = 0
+        disp = Gdk.Display.get_default()
+        for i in range(disp.get_n_monitors()):
+            self.add_trigger(disp.get_monitor(i))
+        disp.connect("monitor-added", lambda _d, m: self.add_trigger(m))
+        disp.connect("monitor-removed", lambda _d, m: self.remove_trigger(m))
+        GLib.timeout_add_seconds(5, self.reposition)  # tray icons come and go
+
+    def reposition(self):
+        off = strip_right_offset()
+        for w in self.triggers.values():
+            self.L.set_margin(w, self.L.Edge.RIGHT, off)
+        return True
+
+    def add_trigger(self, mon):
+        import gi
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell as L
+        w = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        w.set_app_paintable(True)
+        w.set_visual(w.get_screen().get_rgba_visual())
+        w.get_style_context().add_class("kcal-backdrop")
+        w.set_default_size(CFG["hover_width"], CFG["hover_height"])
+        fill = Gtk.DrawingArea()  # something to draw, or GTK never attaches a buffer and no pointer event arrives
+        fill.set_size_request(CFG["hover_width"], CFG["hover_height"])
+        if os.environ.get("KCAL_DEBUG_STRIP"):  # tint the strip to check where it sits (grim -o NAME)
+            fill.connect("draw", lambda _w, cr: (cr.set_source_rgba(1, 0, 0, 0.45), cr.paint(), False)[2])
+        w.add(fill)
+        L.init_for_window(w)
+        L.set_namespace(w, "kcal-hover")
+        L.set_layer(w, L.Layer.OVERLAY)
+        L.set_anchor(w, L.Edge.TOP, True)
+        L.set_anchor(w, L.Edge.RIGHT, True)  # the clock is right-aligned, left of the tray
+        L.set_margin(w, L.Edge.RIGHT, strip_right_offset())
+        L.set_monitor(w, mon)
+        L.set_exclusive_zone(w, -1)  # sit on top of the bar instead of below it
+        L.set_keyboard_mode(w, L.KeyboardMode.NONE)
+        w.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK
+                     | Gdk.EventMask.BUTTON_PRESS_MASK)
+        w.connect("enter-notify-event", lambda *_: self.trigger_over(True, mon))
+        w.connect("leave-notify-event", lambda *_: self.trigger_over(False, mon))
+        w.connect("button-press-event", lambda _w, ev: self.press(ev, mon))
+        w.show_all()
+        self.triggers[mon] = w
+        self.L = L
+
+    def remove_trigger(self, mon):
+        w = self.triggers.pop(mon, None)
+        if w:
+            w.destroy()
+
+    def trigger_over(self, on, mon):
+        self.t_over = on
+        if on:
+            if not self.pop:
+                self.reposition()
+            self.mon = mon
+            self.cancel("close_id")
+            if not self.pop and not self.open_id:
+                self.open_id = GLib.timeout_add(self.OPEN_MS, self.open_now)
+        else:
+            self.cancel("open_id")
+            self.schedule_close()
+
+    def popup_over(self, on):
+        self.p_over = on
+        if on:
+            self.cancel("close_id")
+        else:
+            self.schedule_close()
+
+    def cancel(self, name):
+        if getattr(self, name):
+            GLib.source_remove(getattr(self, name))
+            setattr(self, name, 0)
+
+    def schedule_close(self):
+        self.cancel("close_id")
+        self.close_id = GLib.timeout_add(self.CLOSE_MS, self.close_now)
+
+    def close_now(self):
+        self.close_id = 0
+        p = self.pop
+        if p and not p.pinned and not self.t_over and not self.p_over \
+                and not any(m.get_visible() for m in p.menus):
+            p.close_popup()
+        return False
+
+    def open_now(self, pin=False):
+        self.open_id = 0
+        if self.pop:
+            return False
+        cal = data.load()
+        p = Popup(cal, dt.date.today(), month_arg(None, dt.date.today()), hover=self, monitor=self.mon)
+        self.pop = p
+        if data.cache_age() >= data.MAX_AGE:
+            def reload():
+                p.cal = data.load()
+                p.render()
+                return False
+            data.refresh_async(lambda: GLib.idle_add(reload))
+        if pin:
+            p.pin()
+        p.show_all()
+        return False
+
+    def popup_closed(self, p):
+        if self.pop is p:
+            self.pop = None
+            self.p_over = False
+
+    def press(self, ev, mon):
+        if ev.button == 3:  # right click: copy today's date (ISO) to the clipboard
+            try:
+                subprocess.Popen(["wl-copy", dt.date.today().isoformat()], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                pass
+        else:
+            self.click(mon)
+        return True
+
+    def click(self, mon):
+        self.mon = mon
+        if not self.pop:
+            self.open_now(pin=True)
+        elif self.pop.pinned:
+            self.pop.close_popup()
+        else:
+            self.pop.pin()
+
+    def toggle(self):
+        """SIGUSR1 (the Super+Shift+D key): open pinned on the last hovered monitor, or close."""
+        if self.mon is None:
+            disp = Gdk.Display.get_default()
+            self.mon = disp.get_primary_monitor() or disp.get_monitor(0)
+        if self.pop:
+            self.pop.close_popup()
+        else:
+            self.open_now(pin=True)
+        return True
+
+
+def toggle_lock():
+    """Return True if we may open; False if a running instance was asked to close."""
+    pid = read_pid(PID)
+    if pid:
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError:
@@ -734,24 +963,48 @@ def toggle_lock():
     return True
 
 
-def unlock():
+def unlock(path=PID):
     try:
-        with open(PID) as f:
+        with open(path) as f:
             if int(f.read().strip()) == os.getpid():
-                os.remove(PID)
+                os.remove(path)
     except (OSError, ValueError):
         pass
+
+
+def run_daemon():
+    if read_pid(PID_HOVER):
+        return 0
+    if not Popup.layer_available():
+        print("kcal: --daemon needs a layer-shell compositor (sway, Hyprland, ...)", file=sys.stderr)
+        return 1
+    os.makedirs(os.path.dirname(PID_HOVER), exist_ok=True)
+    with open(PID_HOVER, "w") as f:
+        f.write(str(os.getpid()))
+    try:
+        h = Hover()
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, h.toggle)
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, lambda: (Gtk.main_quit(), False)[1])
+        Gtk.main()
+    finally:
+        unlock(PID_HOVER)
+    return 0
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--toggle", action="store_true")
+    ap.add_argument("--daemon", action="store_true",
+                    help="daemon: open the popup when the pointer rests on the clock (right of the bar)")
     ap.add_argument("--screenshot")
     ap.add_argument("--month")
     ap.add_argument("--today")
     ap.add_argument("--hover", help="YYYY-MM-DD: also render that day's tooltip card (screenshot only)")
     ap.add_argument("--masthead", help="typed title, overrides the config (and its image)")
     ap.add_argument("--masthead-image", help="image file for the masthead, overrides the config")
+    ap.add_argument("--right-offset", type=int, metavar="PX",
+                    help="--daemon: extra px between the tray and the screen edge (overrides hover_right_offset)")
     ap.add_argument("--config", help="config file (default $XDG_CONFIG_HOME/kcal/config.json)")
     ap.add_argument("--scale", type=int, default=1, help="screenshot pixel scale, 2 for HiDPI")
     a = ap.parse_args()
@@ -761,13 +1014,21 @@ def main():
         CFG["masthead_text"], CFG["masthead_image"] = a.masthead, ""
     if a.masthead_image:
         CFG["masthead_image"] = os.path.abspath(os.path.expanduser(a.masthead_image))
+    if a.right_offset is not None:
+        CFG["hover_right_offset"] = max(0, a.right_offset)
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
     cal = data.load()
     css()
     if a.screenshot:
         return shot(a, cal, today)
+    if a.daemon:
+        return run_daemon()
     if not a.toggle:
-        ap.error("use --toggle or --screenshot")
+        ap.error("use --toggle, --daemon or --screenshot")
+    daemon = read_pid(PID_HOVER)
+    if daemon:  # the hover daemon owns the popup: ask it to open pinned, or close
+        os.kill(daemon, signal.SIGUSR1)
+        return 0
     if not toggle_lock():
         return 0
     try:

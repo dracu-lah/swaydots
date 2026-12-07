@@ -2,6 +2,10 @@
   "masthead_text": "കേരള കലണ്ടർ",
   "masthead_image": "",
   "masthead_height": 88,
+  "hover_width": 205,
+  "hover_height": 32,
+  "hover_right_offset": 0,
+  "hover_tray_auto": true,
   "search_command": [],
   "search_url": "https://www.google.com/search?q={query}"
 }

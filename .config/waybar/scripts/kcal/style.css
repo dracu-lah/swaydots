@@ -1,28 +1,28 @@
 /* Paper wall-calendar look: off-white page, black ink, printed red. */
-* { font-family: "Adwaita Sans", "RIT Rachana", sans-serif; font-size: 12px; color: #141414; }
+* { font-family: "Adwaita Sans", "Noto Serif Malayalam", sans-serif; font-size: 12px; color: #141414; }
 window.kcal { background: #f6f3ec; border: 2px solid #141414; }
 window.kcal-backdrop { background: transparent; border: none; }
 .page { padding: 10px 12px 8px 12px; }
 
 /* masthead */
-.mast { font-family: "RIT Keraleeyam", "RIT Rachana", serif; font-weight: bold; font-size: 54px;
+.mast { font-family: "Noto Serif Malayalam", serif; font-weight: bold; font-size: 54px;
   text-shadow: 0.7px 0 0 #141414, -0.7px 0 0 #141414, 0 0.7px 0 #141414; }
 .mini { border: 1px solid #141414; padding: 3px 4px; background: #f6f3ec; }
 .mini:hover { background: #ece7dc; }
 .mini:active { background: #e2dccd; }
-.mini-t { font-family: "RIT Rachana", serif; font-weight: bold; font-size: 10px; }
-.mini-h { font-family: "RIT Rachana", serif; font-size: 8px; color: #4a463e; }
+.mini-t { font-family: "Noto Serif Malayalam", serif; font-weight: bold; font-size: 10px; }
+.mini-h { font-family: "Noto Serif Malayalam", serif; font-size: 8px; color: #4a463e; }
 .mini-d { font-size: 8px; }
 .mini-h.red, .mini-d.red { color: #b3181e; }
 .mini-d.today { font-weight: 900; text-decoration: underline; }
-.strip { font-family: "RIT Rachana", serif; font-size: 10px; color: #2b2925; padding: 2px 0;
+.strip { font-family: "Noto Serif Malayalam", serif; font-size: 10px; color: #2b2925; padding: 2px 0;
   margin-top: 6px; border-top: 2px solid #141414; border-bottom: 1px solid #141414; }
 
 /* month bar */
 .monthbar { padding: 6px 0; border-bottom: 2px solid #141414; }
 .kyear { font-weight: 900; font-size: 15px; }
 .bullet { color: #b3181e; font-size: 13px; }
-.mname { font-family: "RIT Rachana", serif; font-weight: bold; font-size: 22px; }
+.mname { font-family: "Noto Serif Malayalam", serif; font-weight: bold; font-size: 22px; }
 button { background: transparent; background-image: none; box-shadow: none; border: 1px solid transparent;
   border-radius: 2px; padding: 0 6px; min-height: 24px; text-shadow: none; }
 button:hover { border-color: #141414; background: #ece7dc; }
@@ -52,7 +52,7 @@ menuitem:hover label { color: #f6f3ec; }
 .side { padding: 0 8px; }
 .side-r { border-left: 1px solid #cfc9bc; }
 .side:first-child { border-right: 1px solid #cfc9bc; }
-.sec { font-family: "RIT Rachana", serif; font-weight: bold; font-size: 12px; margin-top: 6px; }
+.sec { font-family: "Noto Serif Malayalam", serif; font-weight: bold; font-size: 12px; margin-top: 6px; }
 .sec.first { margin-top: 0; }
 .dcol { min-width: 42px; }
 .sec-en { font-size: 8px; letter-spacing: 1px; color: #6b665c; border-bottom: 1px solid #141414; padding-bottom: 2px;
@@ -74,7 +74,7 @@ menuitem:hover label { color: #f6f3ec; }
 .grid { border-top: 1px solid #141414; border-left: 1px solid #141414; }
 .wdh { border-right: 1px solid #141414; border-bottom: 1px solid #141414; padding: 2px 0; background: #ece7dc; }
 .wdh.red { background: #b3181e; }
-.wd-ml { font-family: "RIT Rachana", serif; font-weight: bold; font-size: 12px; }
+.wd-ml { font-family: "Noto Serif Malayalam", serif; font-weight: bold; font-size: 12px; }
 .wd-en { font-size: 7.5px; letter-spacing: 1px; color: #4a463e; }
 .wdh.red .wd-ml, .wdh.red .wd-en { color: #f6f3ec; }
 .cell { background: #f6f3ec; border-right: 1px solid #141414; border-bottom: 1px solid #141414; }
@@ -82,7 +82,7 @@ menuitem:hover label { color: #f6f3ec; }
 .cell:active { background: #e2dccd; }
 .cell .num { font-weight: 900; font-size: 31px; letter-spacing: -1.5px; }
 .cell .ml { font-size: 8.5px; color: #6b665c; }
-.cell .sub { font-family: "RIT Rachana", "Adwaita Sans", sans-serif; font-size: 8px; color: #b3181e; }
+.cell .sub { font-family: "Noto Serif Malayalam", "Adwaita Sans", sans-serif; font-size: 8px; color: #b3181e; }
 .cell.muted .sub { color: #6b665c; }
 .cell .sub.kstart { color: #141414; font-weight: bold; }
 .cell.red .num { color: #b3181e; }

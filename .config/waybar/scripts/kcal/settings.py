@@ -12,6 +12,10 @@ DEFAULTS = {
     "masthead_text": "കേരള കലണ്ടർ",  # "Kerala calendar"
     "masthead_image": "",  # PNG/SVG/JPEG path; relative paths are read from the config folder
     "masthead_height": 88,  # px; the mini month boxes beside it are ~87px
+    "hover_width": 205,  # px; the strip over the clock that opens the popup (--daemon): clock text plus its padding
+    "hover_height": 32,  # px; exactly the bar height, so the strip never overlaps the popup under it
+    "hover_right_offset": 0,  # px; right edge of the strip from the screen edge (added to the tray width when hover_tray_auto)
+    "hover_tray_auto": True,  # add waybar's live tray width to hover_right_offset; false = hover_right_offset alone
     "search_command": [],  # e.g. ["firefox", "--search", "{query}"]; empty = default browser
     "search_url": "https://www.google.com/search?q={query}",
 }
@@ -29,7 +33,7 @@ def config_path():
 def _check(key, val):
     want = type(DEFAULTS[key])
     if want is int:
-        return isinstance(val, int) and not isinstance(val, bool) and 8 <= val <= 400
+        return isinstance(val, int) and not isinstance(val, bool) and (0 if key == "hover_right_offset" else 8) <= val <= 400
     if want is list:
         return isinstance(val, list) and all(isinstance(x, str) for x in val)
     return isinstance(val, want)

@@ -46,6 +46,21 @@ package names are untested.
 
 The command is `~/.local/share/kcal/kcal.py --toggle`. A second run closes the popup.
 
+**Font:** the Malayalam text uses Noto Serif Malayalam (Fedora: `google-noto-serif-malayalam-fonts`, Arch: `noto-fonts-extra`); without it GTK falls back to another font and the labels look uneven.
+
+**Open on hover, optional (Sway, Hyprland, any layer-shell compositor; off by default)**: run `kcal.py --daemon` once at login
+(Sway: `exec ~/.local/share/kcal/kcal.py --daemon`, with `--right-offset PX` as a one-off `hover_right_offset`; a second instance exits, the pid file guards it). Waybar has no
+on-hover command, so the daemon puts a transparent strip over the clock on each output. The strip is anchored
+top-right and ends `hover_right_offset` px from the screen edge, plus the live width of waybar's tray
+(counted from the StatusNotifier watcher, re-checked every 5 s and when the pointer enters), so it follows the
+clock as tray icons come and go. That suits a clock right-aligned just left of the tray; for another
+layout set `hover_tray_auto` to `false` and `hover_right_offset` to the px between the clock and the screen edge.
+`hover_width` (clock text plus padding, 205) and `hover_height` (the bar height, 32) size it. The popup opens
+flush under the bar at the top-right, stays open while the pointer is on the clock, the popup or its
+month/year menus, and closes 350 ms after it leaves. Click the clock to pin it open; a second click, Esc or a
+click outside closes it. With the daemon running, `--toggle` (your keybind) pins or closes it too.
+Debug: `KCAL_DEBUG_STRIP=1 kcal.py --daemon` tints the strip red; check it with `grim -o NAME`.
+
 **Waybar**: `clock.sh` prints the time with today's holiday in the tooltip:
 
 ```json
