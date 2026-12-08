@@ -64,7 +64,7 @@ sudo pacman -S --needed \
 ## Install AUR Packages
 
 ```bash
-yay -S waylogout-git neovim-git wifi-qr zen-browser-bin nodejs-lts-jod npm \
+yay -S neovim-git wifi-qr zen-browser-bin nodejs-lts-jod npm \
   wl-color-picker dragon-drop \
   nemo-preview material-black-colors-theme mint-y-icons
 ```

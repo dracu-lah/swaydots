@@ -23,10 +23,13 @@ set $up k
 set $right l
 
 # Applications
-set $term alacritty
+# ELECTRON_OZONE_PLATFORM_HINT=auto: Electron apps run native Wayland (sharp at a fractional scale). Chromium, Firefox and Qt
+# already do on this install; apps started from the launcher or the terminal inherit it.
+set $wlenv env ELECTRON_OZONE_PLATFORM_HINT=auto
+set $term $wlenv alacritty
 set $browser ~/.local/opt/zen/zen
 set $file-manager nemo
-set $menu wofi --show drun
+set $menu $wlenv wofi --show drun
 
 # Paths
 set $scripts ~/.config/sway/scripts
@@ -40,11 +43,17 @@ include /etc/sway/config-vars.d/*
 ### Outputs
 ### ==============================================================================
 
-# External monitor (left of the laptop)
-# output HDMI-A-1 resolution 1920x1080@60hz position 0,0
-# output DP-1 position 0,0 scale 1.4
-
-output eDP-1 resolution 1920x1080@60hz scale 1.25 position 1920,0
+# Both panels are 1920x1080, so the scale is what keeps text the same physical size and sharp:
+#   eDP-1     Chimei Innolux 13.9 in, 158 PPI -> scale 1.25 (logical 1536x864). Fractional scale: GTK apps render at 2x and
+#             sway downsamples with the linear filter, so text stays sharp; grayscale antialiasing (colour fringes
+#             would show at a fractional scale).
+#   HDMI-A-1  ViewSonic VA2432, 24 in, 92 PPI -> scale 1.0 at its 100 Hz mode (it runs 60 Hz otherwise), RGB stripe
+#             subpixels, nearest filter (nothing is resampled at 1.0). If 100 Hz ever blanks the screen, use 1920x1080@60Hz.
+# Layout: laptop at the left, external to its right (physical order). Positions are in logical pixels: 1536 = laptop width.
+output eDP-1 mode 1920x1080@60.008Hz scale 1.25 scale_filter linear subpixel none position 0 0
+output HDMI-A-1 mode 1920x1080@100Hz scale 1.0 scale_filter nearest subpixel rgb position 1536 0
+# Cursor: the same size on every output (sway multiplies it by each output's scale)
+seat seat0 xcursor_theme Adwaita 24
 output * bg $wallpaper fill
 
 # Lid closed: hibernate. Lid open: make sure the panel is on.
@@ -73,6 +82,8 @@ input type:touch events disabled
 
 font pango:JetBrainsMono Nerd Font 9
 default_border pixel 1
+# A notification click (xdg-activation) brings that app's window to the front and switches to its workspace, instead of only marking it urgent
+focus_on_window_activation focus
 hide_edge_borders smart
 popup_during_fullscreen smart
 floating_modifier $mod normal
@@ -139,38 +150,10 @@ bindsym $mod+Shift+d exec ~/.config/waybar/scripts/kcal/kcal.py --toggle
 bindsym $mod+n exec ~/.config/waybar/scripts/qs/qs.py --toggle --tab notifications
 bindsym $mod+Shift+n exec swaync-client -d -sw
 bindsym $mod+Shift+a exec ~/.config/waybar/scripts/qs/qs.py --toggle --tab settings
-bindsym $mod+q exec ~/.config/waybar/scripts/qs/qs.py --toggle --tab settings
-bindsym $mod+x exec waylogout \
-    --hide-cancel \
-    --screenshots \
-    --effect-greyscale \
-    --effect-scale=0.5 \
-    --effect-vignette=0.3:0.7 \
-    --font="JetBrainsMono Nerd Font" \
-    --fa-font="JetBrainsMono Nerd Font" \
-    --label-font-size=16 \
-    --symbol-font-size=50 \
-    --indicator-radius=70 \
-    --indicator-thickness=4 \
-    --indicator-separation=60 \
-    --ring-color=4a4a4aff \
-    --inside-color=1a1a1ad9 \
-    --text-color=eaeaeaff \
-    --line-color=00000000 \
-    --ring-selection-color=ff5555ff \
-    --inside-selection-color=2a1414e6 \
-    --text-selection-color=ffffffff \
-    --line-selection-color=00000000 \
-    --poweroff-symbol="󰐥" \
-    --poweroff-label="power off" \
-    --poweroff-command="poweroff" \
-    --reboot-symbol="󰜉" \
-    --reboot-label="reboot" \
-    --reboot-command="reboot" \
-    --logout-symbol="󰍃" \
-    --logout-label="logout" \
-    --logout-command="swaymsg exit" \
-    --selection-label
+# Super+Q: the calendar, same as a tap on the clock at the top centre
+bindsym $mod+q exec ~/.config/waybar/scripts/kcal/kcal.py --toggle
+# Super+X: the quick-settings panel with the power buttons selected (letters L S O R P pick one, Enter runs it, arrows move)
+bindsym $mod+x exec ~/.config/waybar/scripts/qs/qs.py --toggle --power
 
 ## Sway
 bindsym $mod+c kill
@@ -286,7 +269,8 @@ bar swaybar_command waybar
 # The environment import and sway-session.target come from
 # /etc/sway/config.d/10-systemd-session.conf; the keyring starts at login (PAM).
 exec /usr/libexec/lxqt-policykit-agent
-exec nm-applet --indicator
+# Wi-Fi and Bluetooth have their own bar icons and popovers, so no tray icons: nm-applet is not started. blueman-applet is, but only for
+# its pairing agent (PIN / passkey dialogs); its tray icon is off (gsettings org.blueman.general plugin-list = ['!StatusNotifierItem']).
 exec blueman-applet
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
