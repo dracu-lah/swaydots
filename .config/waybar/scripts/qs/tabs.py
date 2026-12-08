@@ -214,7 +214,7 @@ class PowerBar(Gtk.Box):
 class Tabs(Gtk.Box):
     """Tab bar over a stack of NotifTab and panel.Content. Same interface as Content (refresh)."""
 
-    def __init__(self, backend, state=None, close=lambda: None, tab="settings", max_h=None):
+    def __init__(self, backend, state=None, close=lambda: None, tab="settings", max_h=None, reveal=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.tab = tab if tab in dict((t[0], 1) for t in TABS) else "settings"
         self.settings = panel.Content(backend, state, close=close)
@@ -252,6 +252,21 @@ class Tabs(Gtk.Box):
         self.pack_start(self.power, False, False, 0)
         self.show_all()
         self.select(self.tab)
+        if reveal in self.settings.rows:  # opened for one card (e.g. the bar's battery): scroll it into view
+            self.tries = 0
+            GLib.timeout_add(30, self.reveal_row, self.settings.rows[reveal])
+
+    def reveal_row(self, row):
+        """Scroll the page so the whole row (header and open body) is visible. Runs once the rows have a size."""
+        self.tries += 1
+        if (not self.get_realized() or row.get_allocated_height() <= 1) and self.tries < 40:
+            return True  # not laid out yet: try again in 30 ms (at most 40 times)
+        pos = row.translate_coordinates(self.stack, 0, 0)
+        adj = self.scroll.get_vadjustment()
+        if pos:
+            bottom = pos[1] + row.get_allocated_height()
+            adj.set_value(max(0, min(bottom - adj.get_page_size(), adj.get_upper() - adj.get_page_size())))
+        return False
 
     def select(self, tab):
         self.tab = tab

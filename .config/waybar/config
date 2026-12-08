@@ -12,10 +12,11 @@
   "modules-right": [
     "image#notify-i", "custom/notify",
     "custom/wf-recorder-status",
+    "custom/caffeine",
     "image#bri-i",
     "image#mic-i",
     "image#spk-i",
-    "image#bat-icon", "battery",
+    "group/bat",
     "custom/clock",
     "tray"
   ],
@@ -36,19 +37,25 @@
 
 
 
-  // Apple-style battery glyph (green with a pulsing bolt while charging, red at 20% or less)
+  // Battery: the glyph and the % are one button (group/bat): one hover box, one hover text (the same on both),
+  // one tap opens the quick-settings panel with the Battery card expanded.
+  // Glyph: Apple-style (green with a pulsing bolt while charging, red at 20% or less)
+  "group/bat": { "orientation": "inherit", "modules": ["image#bat-icon", "custom/bat-pct"] },
+
   "image#bat-icon": {
     "exec": "~/.config/waybar/scripts/battery-icon.sh status",
     "interval": 1,
     "size": 24,
-    "tooltip": false
+    "tooltip": true,
+    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --open battery"
   },
 
-  "battery": {
-    "states": { "warning": 30, "critical": 15 },
-    "format": "{capacity}%",
-    "tooltip-format": "{capacity}% {timeTo}\n{power} W\nHealth: {health}%\nCycles: {cycles}",
-    "interval": 5
+  "custom/bat-pct": {
+    "exec": "~/.config/waybar/scripts/battery-pct.sh",
+    "return-type": "json",
+    "interval": 5,
+    "tooltip": true,
+    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --open battery"
   },
 
   // swaync: bell (struck while Do Not Disturb is on) and the unread count. Tap opens the notifications.
@@ -73,6 +80,15 @@
   "tray": {
     "icon-size": 18,
     "spacing": 8
+  },
+
+  // Caffeine: a coffee cup, only while keep-awake is on (indicator only: it is toggled from the panel's Caffeine tile)
+  "custom/caffeine": {
+    "exec": "~/.config/waybar/scripts/caffeine-status.sh",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 12,
+    "tooltip": false
   },
 
   "custom/wf-recorder-status": {

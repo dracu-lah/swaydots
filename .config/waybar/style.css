@@ -28,23 +28,31 @@ window#waybar {
 /* right: an icon, then its value; groups are separated by the text's right padding */
 .notify-i, .bat-icon { padding: 0 2px 0 10px; }
 .bri-i, .mic-i, .spk-i { padding: 0 5px; }
-#custom-notify, #battery {
+#custom-notify, #custom-bat-pct {
   padding: 0 6px 0 0;
   color: #ffffff;
 }
 #custom-clock { padding: 0 14px 0 10px; color: #ffffff; }
 #tray { padding: 0 8px; }
 
-.notify-i:hover, .bri-i:hover, .mic-i:hover, .spk-i:hover, .bat-icon:hover,
-#custom-notify:hover, #battery:hover, #custom-clock:hover {
+.notify-i:hover, .bri-i:hover, .mic-i:hover, .spk-i:hover,
+#custom-notify:hover, #bat:hover, #custom-clock:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 
 /* states */
-#battery.warning { color: #e5c07b; }
-#battery.critical { color: #ff453a; }
-#battery.charging, #battery.plugged { color: #30d158; }
+#custom-bat-pct.warning { color: #e5c07b; }
+#custom-bat-pct.critical { color: #ff453a; }
+#custom-bat-pct.charging, #custom-bat-pct.plugged { color: #30d158; }
 #custom-notify.unread { font-weight: bold; }
+
+/* Caffeine cup: the module only exists while caffeine is on (empty text hides it) */
+#custom-caffeine.on {
+  min-width: 16px;
+  margin: 0 5px;
+  background: url("icons/coffee.svg") no-repeat center;
+  background-size: 16px 16px;
+}
 
 /* REC badge: red pill, white text; the dot blinks from the script (two frames) */
 #custom-wf-recorder-status {

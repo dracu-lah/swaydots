@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Quick settings panel. GTK3 + gtk-layer-shell overlay at the top right of the focused output.
 
-  qs.py --toggle [--section out|in]      open, or close if any panel is already open (pid file);
+  qs.py --toggle [--section out|in] [--open battery]  open, or close if any panel is already open (pid file);
                                          --section: sound popover only (volume + device list; out also app volume)
   qs.py --screenshot out.png [--state demo|muted|missing|streams|charging] [--expand all|id,id] [--scale 2] [--section out|in]
 """
@@ -38,7 +38,7 @@ def fast_toggle():
     if not pid:
         return False
     req = {}
-    for key in ("--section", "--tab"):
+    for key in ("--section", "--tab", "--open"):
         if key in argv and argv.index(key) + 1 < len(argv):
             req[key[2:]] = argv[argv.index(key) + 1]
     try:
@@ -169,7 +169,7 @@ def focused_monitor(display):
 
 
 class Panel(Gtk.Window):
-    def __init__(self, section=None, tab="settings"):
+    def __init__(self, section=None, tab="settings", open_row=None):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.section = section
         self.get_style_context().add_class("qs")
@@ -188,8 +188,11 @@ class Panel(Gtk.Window):
         if section:
             self.content = panel.Content(be, panel.load_state(), close=self.close_panel, section=section)
         else:  # the full panel is tabbed: Notifications | Settings
-            self.content = tabs.Tabs(be, panel.load_state(), close=self.close_panel, tab=tab,
-                                     max_h=(self.mon.get_geometry().height if self.mon else 900) - 170)
+            state = panel.load_state()
+            if open_row and open_row not in state["open"]:  # e.g. the bar's battery: open with that card expanded
+                state["open"].append(open_row)
+            self.content = tabs.Tabs(be, state, close=self.close_panel, tab=tab,
+                                     max_h=(self.mon.get_geometry().height if self.mon else 900) - 170, reveal=open_row)
         frame = Gtk.Box()
         frame.get_style_context().add_class("qs-panel")
         frame.set_vexpand(True)
@@ -394,7 +397,7 @@ def daemon():
         except (OSError, ValueError):
             req = {}
         close_kcal()
-        win = Panel(req.get("section"), req.get("tab", "settings"))
+        win = Panel(req.get("section"), req.get("tab", "settings"), req.get("open"))
         win.connect("destroy", closed)
         state["win"] = win
         win.start()
@@ -426,6 +429,7 @@ def main():
     ap.add_argument("--expand", help="all, or comma separated row ids (screenshot only)")
     ap.add_argument("--section", choices=sorted(panel.SECTIONS), help="popover: out (volume, output device, app volume), in (mic, input device) or bri (brightness)")
     ap.add_argument("--tab", choices=[t[0] for t in tabs.TABS], default="settings", help="tab the full panel opens on")
+    ap.add_argument("--open", choices=[r[0] for r in panel.ROWS], help="full panel: also open this card (e.g. battery)")
     ap.add_argument("--scale", type=int, default=1)
     a = ap.parse_args()
     css()
@@ -439,7 +443,7 @@ def main():
         return 0
     try:
         close_kcal()
-        win = Panel(a.section, a.tab)
+        win = Panel(a.section, a.tab, a.open)
         win.connect("destroy", lambda *_: Gtk.main_quit())
         for sig in (signal.SIGTERM, signal.SIGINT):
             GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, lambda: (win.close_panel(), False)[1])
