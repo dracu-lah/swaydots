@@ -93,7 +93,7 @@ class Content(Gtk.Box):
         self.get_style_context().add_class("qs-page")
         self.set_size_request(380, -1)
         self.vol_push = Latest(backend, lambda v: audio.set_volume(audio.SINK, v * 100))
-        self.bri_push = Latest(backend, lambda v: power.set_brightness(max(1, round(v * 100))))
+        self.bri_push = Latest(backend, lambda v: power.set_brightness(max(0, round(v * 100))))
         self.mic_push = Latest(backend, lambda v: audio.set_volume(audio.SOURCE, v * 100))
 
         self.vol = Slider("speaker-high", self.on_vol, self.on_vol_mute, "Volume")
@@ -169,7 +169,7 @@ class Content(Gtk.Box):
 
     def on_bri(self, v):
         if self.snap.brightness:
-            self.snap.brightness.pct = max(1, round(v * 100))
+            self.snap.brightness.pct = max(0, round(v * 100))
         self.bri_push.push(v)
 
     def on_mic(self, v):

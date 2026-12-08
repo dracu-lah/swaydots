@@ -100,7 +100,7 @@ def awake():
 
 # ---- writes ----
 def set_brightness(pct):
-    proc.run(["brightnessctl", "-q", "set", f"{max(1, min(100, int(pct)))}%"])
+    proc.run(["brightnessctl", "-q", "set", f"{max(0, min(100, int(pct)))}%"])
 
 
 def set_kbd(level):
