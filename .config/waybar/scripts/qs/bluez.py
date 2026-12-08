@@ -257,6 +257,13 @@ class Agent:
         _call("/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent", GLib.Variant("(o)", (AGENT_PATH,)))
 
 
+def safe_name(name, limit=40):
+    """A device name is chosen by the device: drop control characters and markup, cut it short, never let it start with a dash."""
+    text = "".join(ch for ch in str(name or "") if ch.isprintable())
+    text = text.replace("&", " ").replace("<", " ").replace(">", " ").strip().lstrip("-").strip()
+    return (text[:limit] + "...") if len(text) > limit else (text or "A device")
+
+
 def is_trusted(path):
     try:
         return any(d.trusted for d in devices() if d.path == path)

@@ -48,6 +48,14 @@ class Parse(unittest.TestCase):
         self.assertEqual(bluez.friendly_error("org.bluez.Error.AuthenticationCanceled"), "Pairing was cancelled")
         self.assertEqual(bluez.friendly_error("something else"), "Could not complete that")
 
+    def test_device_names_are_made_safe(self):
+        self.assertEqual(bluez.safe_name("--urgency=critical"), "urgency=critical")
+        self.assertEqual(bluez.safe_name("<b>Evil</b>\x1b[31m & co"), "b Evil /b [31m   co")
+        self.assertNotIn("<", bluez.safe_name("<b>x</b>"))
+        self.assertNotIn("\x1b", bluez.safe_name("a\x1bb"))
+        self.assertEqual(bluez.safe_name(""), "A device")
+        self.assertTrue(len(bluez.safe_name("x" * 200)) <= 43)
+
     def test_row_subtitle(self):
         a, devs = bluez.parse_objects(OBJS)
         self.assertEqual(bt_ui.sub_text(devs[0]), "Connected  ·  85%")

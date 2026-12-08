@@ -421,7 +421,8 @@ def daemon():
         """A device asks to pair or connect and no Bluetooth card is open. A remote device must not open a window that takes
         the keyboard, so only a notification goes out; the Bluetooth bar icon opens the popover with the question in it."""
         try:
-            subprocess.Popen(["notify-send", "-a", "Bluetooth", "-u", "normal", "-t", "20000", f"{req.name} wants to connect",
+            subprocess.Popen(["notify-send", "-a", "Bluetooth", "-u", "normal", "-t", "20000", "--",
+                              f"{bluez.safe_name(req.name)} wants to connect",
                               "Tap the Bluetooth icon in the bar to answer. It is refused after a minute."],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
