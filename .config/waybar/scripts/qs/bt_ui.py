@@ -9,6 +9,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 import bluez  # noqa: E402
 from widgets import ConfirmButton, chip, clear, label, list_row, text_entry  # noqa: E402
 
+GUARD_US = 600_000  # a question ignores 'yes' for its first 0.6 s
 MAX_OTHERS = 6  # the nearest unpaired devices
 SCAN_SECONDS = 30
 POLL_MS = 2000
@@ -261,8 +262,12 @@ class BtBody(Gtk.Box):
         if self.reveal:
             self.reveal()
         name = req.name
+        shown = GLib.get_monotonic_time()
+        mine = self.busy  # a pairing the user started here; a request from the other end must not grab the keyboard
 
         def answer(value=None, ok=True):
+            if ok and GLib.get_monotonic_time() - shown < GUARD_US:
+                return  # an Enter or click that was already on its way when the question appeared
             (req.accept(value) if ok else req.reject())
             if self.agent:
                 self.agent.set_pending(None)
@@ -288,7 +293,8 @@ class BtBody(Gtk.Box):
             self.prompt.pack_start(entry, False, False, 0)
             buttons.pack_start(chip("OK", lambda: answer(entry.get_text()), primary=True), False, False, 0)
             buttons.pack_start(chip("Cancel", lambda: answer(ok=False)), False, False, 0)
-            GLib.idle_add(entry.grab_focus)
+            if mine:
+                GLib.idle_add(entry.grab_focus)
         elif req.kind == "authorize":
             text(f"{name} wants to connect")
             buttons.pack_start(chip("Allow", lambda: answer(), primary=True), False, False, 0)

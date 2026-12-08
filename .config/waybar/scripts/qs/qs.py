@@ -8,6 +8,7 @@
 import json
 import os
 import signal
+import subprocess
 import sys
 import time
 
@@ -416,11 +417,15 @@ def daemon():
         state["win"] = win
         win.start()
 
-    def bt_question():
-        """The pairing agent has a question and no Bluetooth card is open to show it (a phone started pairing): open the popover."""
-        if state["win"] is None:
-            close_kcal()
-            open_panel("bt", "settings", None)
+    def bt_question(req):
+        """A device asks to pair or connect and no Bluetooth card is open. A remote device must not open a window that takes
+        the keyboard, so only a notification goes out; the Bluetooth bar icon opens the popover with the question in it."""
+        try:
+            subprocess.Popen(["notify-send", "-a", "Bluetooth", "-u", "normal", "-t", "20000", f"{req.name} wants to connect",
+                              "Tap the Bluetooth icon in the bar to answer. It is refused after a minute."],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
 
     def warm():  # build once off-screen so icons and CSS are cached for the first real open
         try:

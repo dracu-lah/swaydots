@@ -44,7 +44,7 @@ laptop currently runs Fedora 43. Use `dnf` equivalents there.
   Wi-Fi popover (`wifi_ui.py`): signal bars + lock, inline password box, Forget, Rescan, hidden network. Bluetooth popover (`bt_ui.py`, `bluez.py`, over BlueZ D-Bus):
   paired devices with type icon and battery %, Scan for devices with 'Other devices' to pair, Forget, High quality / Headset sound profile for a connected headset
   (`audio.bt_profiles`), and the pairing questions (PIN, passkey, confirm) asked inside the panel by our own BlueZ agent, which `qs.py --daemon` registers
-  (a pairing started from a phone opens the popover). Still untested against real hardware (no controller present when written): once a real pair works, drop
+  (a request from the other end only sends a notification, never opens a window or takes the keyboard; the bar's Bluetooth icon opens the popover with the question, which ignores 'yes' for its first 0.6 s; a service request from a device that is not trusted is asked first, and refused after 55 s). Still untested against real hardware (no controller present when written): once a real pair works, drop
   `exec blueman-applet` from the sway config (it would otherwise hold the default agent). A tap on the battery opens the panel on Settings (the Battery card inside stays closed until tapped) and holds all the battery stats: % and time left,
   watts in use or charging watts, the USB-C adapter watts, health, cycles and the 80 % BIOS limit note (`battery.detail_lines`). A tap on a metric opens the panel.
   The volume and brightness sliders show their level as a number at the right end. Caffeine, brightness, mic and speaker are not on the bar: they are tiles and sliders in the panel (keys still work). The panel also pins a metrics strip

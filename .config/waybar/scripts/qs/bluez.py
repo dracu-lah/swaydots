@@ -181,7 +181,7 @@ class Agent:
     def __init__(self):
         self.pending = None          # the Request being shown, if any
         self.listeners = []          # callables(Request or None): the Bluetooth bodies that are open
-        self.on_nobody = None        # callable(): nobody is listening, open the popover (set by the daemon)
+        self.on_nobody = None        # callable(Request): nobody is listening, tell the user (set by the daemon); the panel is never opened by a remote device
         self.timer = 0
         self.reg_id = None
 
@@ -206,7 +206,7 @@ class Agent:
         for fn in list(self.listeners):
             fn(req)
         if req and not self.listeners and self.on_nobody:
-            self.on_nobody()
+            self.on_nobody(req)
 
     def expire(self):
         self.timer = 0
@@ -235,7 +235,10 @@ class Agent:
             inv.return_value(None)
             self.set_pending(Request("show-passkey", dev, name, f"{args[1]:06d}"))
         elif method == "AuthorizeService":
-            inv.return_value(None)  # a paired device may use its services (audio, input): no question
+            if is_trusted(dev):
+                inv.return_value(None)  # a device the user trusted (we trust what they pair here) may use its services
+            else:
+                self.set_pending(Request("authorize", dev, name, "", inv))  # anything else is asked first, and refused if nobody answers
         elif method == "Cancel":
             if self.pending:
                 self.pending.done = True
@@ -252,6 +255,13 @@ class Agent:
             self.reg_id = conn.register_object(AGENT_PATH, node.interfaces[0], self.call, None, None)
         _call("/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", GLib.Variant("(os)", (AGENT_PATH, "KeyboardDisplay")))
         _call("/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent", GLib.Variant("(o)", (AGENT_PATH,)))
+
+
+def is_trusted(path):
+    try:
+        return any(d.trusted for d in devices() if d.path == path)
+    except GLib.Error:
+        return False
 
 
 def device_name(path):

@@ -2,6 +2,8 @@ import unittest
 
 import helpers  # noqa: F401
 
+from gi.repository import GLib
+
 import bluez
 import bt_ui
 
@@ -100,13 +102,29 @@ class Agent(unittest.TestCase):
         self.assertEqual(inv.error, "org.bluez.Error.Rejected")
         self.assertIsNone(self.agent.pending)
 
-    def test_nobody_listening_asks_the_daemon_to_open_the_popover(self):
+    def test_nobody_listening_tells_the_daemon_which_request(self):
         agent = bluez.Agent()
         called = []
-        agent.on_nobody = lambda: called.append(1)
-        agent.set_pending(bluez.Request("pin", "/d", "Kbd", "", FakeInv()))
-        self.assertEqual(called, [1])
+        agent.on_nobody = called.append
+        req = bluez.Request("pin", "/d", "Kbd", "", FakeInv())
+        agent.set_pending(req)
+        self.assertEqual(called, [req])
         self.assertIsNotNone(agent.pending)  # kept, so the popover shows it as soon as it exists
+
+    def test_service_authorisation_only_for_trusted_devices(self):
+        agent = bluez.Agent()
+        orig = bluez.is_trusted
+        try:
+            bluez.is_trusted = lambda path: path == "/trusted"
+            inv1, inv2 = FakeInv(), FakeInv()
+            agent.call(None, None, "/", "", "AuthorizeService", GLib.Variant("(os)", ("/trusted", "uuid")), inv1)
+            self.assertIsNone(inv1.value)
+            self.assertIsNone(agent.pending)
+            agent.call(None, None, "/", "", "AuthorizeService", GLib.Variant("(os)", ("/stranger", "uuid")), inv2)
+            self.assertEqual(agent.pending.kind, "authorize")  # asked, not allowed
+            self.assertEqual(inv2.value, "unset")
+        finally:
+            bluez.is_trusted = orig
 
     def test_clearing_tells_the_listeners(self):
         self.agent.set_pending(bluez.Request("show-passkey", "/d", "Kbd", "123456"))
