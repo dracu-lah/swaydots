@@ -26,33 +26,42 @@ window#waybar {
 #mode { padding: 0 12px; color: #ff5555; }
 
 /* right: an icon, then its value; groups are separated by the text's right padding */
-.notify-i, .bat-icon { padding: 0 2px 0 10px; }
-.bri-i, .mic-i, .spk-i { padding: 0 5px; }
-#custom-notify, #custom-bat-pct {
-  padding: 0 6px 0 0;
-  color: #ffffff;
-}
-#custom-clock { padding: 0 14px 0 10px; color: #ffffff; }
+
+.wifi-i, .bt-i { padding: 0 5px; }
+.wifi-i { margin-left: 8px; }  /* the gap after the metrics is a margin, so the hover highlight stays symmetric around the icon */
+/* glyph + % is one button: the padding is on the group (the same on both edges), the gap between the two is a margin */
+#bat { padding: 0 12px; }
+.bat-icon { margin-right: 4px; }
+#custom-clock { padding: 0 14px; color: #ffffff; }
 #tray { padding: 0 8px; }
 
-.notify-i:hover, .bri-i:hover, .mic-i:hover, .spk-i:hover,
-#custom-notify:hover, #bat:hover, #custom-clock:hover {
+/* metrics: a 16 px Phosphor icon drawn left of the value */
+#cpu, #memory, #temperature {
+  padding: 0 8px 0 30px;
+  background-repeat: no-repeat;
+  background-position: 10px center;
+  background-size: 16px 16px;
+}
+#cpu { background-image: url("icons/cpu.svg"); }
+#memory { background-image: url("icons/memory.svg"); }
+#temperature { background-image: url("icons/thermometer-simple.svg"); }
+#cpu.warning, #memory.warning { color: #e5c07b; }
+#temperature.critical { color: #ff453a; }
+#cpu:hover, #memory:hover, #temperature:hover { background-color: rgba(255, 255, 255, 0.12); }
+
+.wifi-i:hover, .bt-i:hover,
+#bat:hover, #custom-clock:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+/* the glyph and the % never light up on their own: only the whole button does */
+#bat .bat-icon:hover, #bat #custom-bat-pct:hover {
+  background: transparent;
 }
 
 /* states */
 #custom-bat-pct.warning { color: #e5c07b; }
 #custom-bat-pct.critical { color: #ff453a; }
 #custom-bat-pct.charging, #custom-bat-pct.plugged { color: #30d158; }
-#custom-notify.unread { font-weight: bold; }
-
-/* Caffeine cup: the module only exists while caffeine is on (empty text hides it) */
-#custom-caffeine.on {
-  min-width: 16px;
-  margin: 0 5px;
-  background: url("icons/coffee.svg") no-repeat center;
-  background-size: 16px 16px;
-}
 
 /* REC badge: red pill, white text; the dot blinks from the script (two frames) */
 #custom-wf-recorder-status {
@@ -66,3 +75,11 @@ window#waybar {
   color: #ffffff;
   font-weight: bold;
 }
+
+/* hover boxes (battery, CPU, RAM): flat black, square, a hairline frame like the panel */
+tooltip {
+  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 0;
+}
+tooltip label { color: #ffffff; padding: 10px 14px; font-size: 14px; }

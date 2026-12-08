@@ -2,7 +2,7 @@
 # Apple-style battery glyph (rounded body, nub, fill in the level), as SVG.
 #   battery-icon.sh render <pct 0-100> <discharging|charging|full> [frame 0|1]   SVG on stdout
 #   battery-icon.sh status                                                       for waybar's `image` module:
-#       writes $XDG_RUNTIME_DIR/battery-icon.svg from /sys/class/power_supply/BAT*, prints its path, then the hover text
+#       writes $XDG_RUNTIME_DIR/battery-icon.svg from /sys/class/power_supply/BAT*, prints its path
 # Charging and full: green with a black bolt; frame 1 dims the bolt, so a 1 s refresh makes it pulse.
 # Discharging: white fill, red at 20% or less (the iOS rule).
 set -u
@@ -42,7 +42,6 @@ status() {
   dir=${XDG_RUNTIME_DIR:-/tmp}; out=$dir/battery-icon.svg
   render "$pct" "$state" "$frame" > "$out.tmp" && mv -f "$out.tmp" "$out"
   echo "$out"
-  "$(dirname "$(readlink -f "$0")")/battery-pct.sh" tip  # second line = the hover text, same as the % next to it
 }
 
 case "${1:-status}" in

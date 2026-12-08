@@ -1,25 +1,31 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 32,
+  "height": 28,
   "spacing": 0,
 
-  // Everything on the right; only the workspaces stay left. One tap does the main thing:
-  // the bell opens the tabbed panel (Notifications | Settings), NOTIFS the notifications, the clock the calendar,
-  // the network text copies the IP. Nothing essential needs a right click, middle click or scroll.
+  // Left: workspaces. Centre: the clock alone. Right: the tray (apps' own icons: Telegram, Steam, a VPN...) and REC at the left end
+  // (both come and go, and the bar is right-aligned, so their appearing shifts nothing) | CPU, RAM, temperature |
+  // Wi-Fi, Bluetooth | battery (far right). No bell or notification count on the bar: the panel's Notifications tab has them.
+  // Caffeine, sound and brightness are only in the quick-settings panel.
+  // One tap does the main thing; nothing essential needs a right click, middle click or scroll.
   "modules-left": ["sway/workspaces", "sway/mode"],
-  "modules-center": [],
+  "modules-center": ["custom/clock"],
   "modules-right": [
-    "image#notify-i", "custom/notify",
+    "tray",
     "custom/wf-recorder-status",
-    "custom/caffeine",
-    "image#bri-i",
-    "image#mic-i",
-    "image#spk-i",
-    "group/bat",
-    "custom/clock",
-    "tray"
+    "cpu", "memory", "temperature",
+    "image#wifi-i",
+    "image#bt-i",
+    "group/bat"
   ],
+
+
+  // Metrics: waybar's own modules (no scripts); the icon is drawn from style.css. min-length pads each value to its widest form
+  // (100%, 99.9G, 100°C) in the monospace font, so a value gaining or losing a digit never moves its neighbours. A tap opens the panel, whose strip has the detail.
+  "cpu": { "format": "{usage}%", "min-length": 4, "align": 0, "interval": 3, "states": { "warning": 80 }, "tooltip-format": "Load {load}", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
+  "memory": { "format": "{used:0.1f}G", "min-length": 5, "align": 0, "interval": 3, "states": { "warning": 90 }, "tooltip-format": "{used:0.1f} of {total:0.1f} GB ({percentage}%)", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
+  "temperature": { "min-length": 5, "align": 0, "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon", "input-filename": "temp1_input", "format": "{temperatureC}°C", "interval": 3, "critical-threshold": 85, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
 
   "sway/workspaces": {
     "disable-scroll": false,
@@ -27,45 +33,43 @@
   },
 
 
-  // Sound state icons: always shown, struck while muted (an image module cannot hide itself)
-  // Brightness: tap opens a brightness popover, scroll changes it (on-screen block).
-  "image#bri-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh brightness", "interval": 3600, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section bri", "on-scroll-up": "~/.config/sway/scripts/osd.sh brightness up", "on-scroll-down": "~/.config/sway/scripts/osd.sh brightness down" },
+  // Wi-Fi and Bluetooth (replace the nm-applet and blueman tray icons): state icons, one tap opens a small popover under the icon with the networks / devices (and a button for the full manager)
+  // Metrics: waybar's own modules (no scripts); the icon is drawn from style.css. min-length pads each value to its widest form
+  // (100%, 99.9G, 100°C) in the monospace font, so a value gaining or losing a digit never moves its neighbours.
+  "cpu": { "format": "{usage}%", "min-length": 4, "align": 0, "interval": 3, "states": { "warning": 80 }, "tooltip-format": "Load {load}", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
+  "memory": { "format": "{used:0.1f}G", "min-length": 5, "align": 0, "interval": 3, "states": { "warning": 90 }, "tooltip-format": "{used:0.1f} of {total:0.1f} GB ({percentage}%)", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
+  "temperature": { "min-length": 5, "align": 0, "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon", "input-filename": "temp1_input", "format": "{temperatureC}°C", "interval": 3, "critical-threshold": 85, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle" },
 
-  // Microphone: always shown, struck while muted. Tap opens the sound popover (input device, mute, level).
-  "image#mic-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh mic", "interval": 2, "signal": 13, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section in" },
-  "image#spk-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh speaker", "interval": 2, "signal": 11, "size": 16, "tooltip": false, "on-scroll-up": "~/.config/sway/scripts/osd.sh volume up; pkill -RTMIN+11 -x waybar", "on-scroll-down": "~/.config/sway/scripts/osd.sh volume down; pkill -RTMIN+11 -x waybar", "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section out" },
+  "sway/workspaces": {
+    "disable-scroll": false,
+    "all-outputs": false
+  },
 
+  // Wi-Fi and Bluetooth (replace the nm-applet and blueman tray icons): state icons, one tap opens a small popover under the icon with the networks / devices (and a button for the full manager)
+  "image#wifi-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh wifi", "interval": 5, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section wifi" },
+  "image#bt-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh bluetooth", "interval": 5, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section bt" },
 
-
-  // Battery: the glyph and the % are one button (group/bat): one hover box, one hover text (the same on both),
-  // one tap opens the quick-settings panel with the Battery card expanded.
-  // Glyph: Apple-style (green with a pulsing bolt while charging, red at 20% or less)
+  // Battery: the glyph and the % are one button (group/bat): one hover highlight, one tap opens the quick-settings panel on the
+  // Battery card (watts, time left, adapter, health and cycles live there). Glyph: Apple-style (green with a pulsing bolt while
+  // charging, red at 20% or less).
   "group/bat": { "orientation": "inherit", "modules": ["image#bat-icon", "custom/bat-pct"] },
 
   "image#bat-icon": {
     "exec": "~/.config/waybar/scripts/battery-icon.sh status",
     "interval": 1,
     "size": 24,
-    "tooltip": true,
-    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --open battery"
+    "tooltip": false,
+    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle"
   },
 
   "custom/bat-pct": {
     "exec": "~/.config/waybar/scripts/battery-pct.sh",
     "return-type": "json",
+    "min-length": 4,
+    "align": 1,
     "interval": 5,
-    "tooltip": true,
-    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --open battery"
-  },
-
-  // swaync: bell (struck while Do Not Disturb is on) and the unread count. Tap opens the notifications.
-  "image#notify-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh notify", "interval": 2, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle", "on-click-right": "swaync-client -d -sw" },
-
-  "custom/notify": {
-    "exec": "~/.config/waybar/scripts/notify-label.sh",
-    "return-type": "json",
-    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle",
-    "on-click-right": "swaync-client -d -sw"
+    "tooltip": false,
+    "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle"
   },
 
   // Tap opens the calendar (a second tap, Esc or a tap outside closes it)
@@ -80,15 +84,6 @@
   "tray": {
     "icon-size": 18,
     "spacing": 8
-  },
-
-  // Caffeine: a coffee cup, only while keep-awake is on (indicator only: it is toggled from the panel's Caffeine tile)
-  "custom/caffeine": {
-    "exec": "~/.config/waybar/scripts/caffeine-status.sh",
-    "return-type": "json",
-    "interval": 30,
-    "signal": 12,
-    "tooltip": false
   },
 
   "custom/wf-recorder-status": {

@@ -114,7 +114,7 @@ class Popup(Gtk.Window):
         return "Wayland" in type(Gdk.Display.get_default()).__name__
 
     def setup_layer(self):
-        """Top-right overlay through gtk-layer-shell. False when the session has none (X11, GNOME,
+        """Top-centre overlay through gtk-layer-shell. False when the session has none (X11, GNOME,
         other OSes), the typelib is missing, or KCAL_NO_LAYER is set."""
         if os.environ.get("KCAL_NO_LAYER"):
             return False
@@ -135,9 +135,8 @@ class Popup(Gtk.Window):
         L.set_anchor(self, L.Edge.TOP, True)
         if self.monitor is not None:
             L.set_monitor(self, self.monitor)
-        L.set_anchor(self, L.Edge.RIGHT, True)
+        # top edge only: no left or right anchor, so the popup is centred under the clock in the middle of the bar
         L.set_margin(self, L.Edge.TOP, 0)  # flush with the bar, so the pointer never crosses a gap
-        L.set_margin(self, L.Edge.RIGHT, 0)
         L.set_keyboard_mode(self, L.KeyboardMode.ON_DEMAND)
         if not self.hover:  # a hover popup closes on leave; no click-outside backdrop until it is pinned
             self.make_backdrop(L)
