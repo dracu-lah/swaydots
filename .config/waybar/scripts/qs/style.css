@@ -25,8 +25,7 @@ button.tile.active label { color: #000000; font-weight: bold; }
 button.tile:disabled { opacity: 0.4; }
 button.tile.pw { background-color: #1c1c1e; border: none; padding: 4px; min-height: 44px; }
 button.tile.pw:hover { background-color: #2c2c2e; }
-button.tile.pw label { font-size: 13px; }
-.powerbar { border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 8px; }
+.powerbar { padding: 8px; }
 .power-q { font-weight: bold; }
 button.danger {
     background-image: none; background-color: #ff453a; border: 1px solid #ff453a; border-radius: 0; box-shadow: none;
@@ -35,6 +34,8 @@ button.danger {
 button.danger label { color: #000000; font-weight: bold; }
 button.danger:hover { background-color: #ff6961; }
 .tile-label { font-size: 14px; }
+.tile-sub { font-size: 12px; color: #a1a1a6; margin-top: -3px; }
+button.tile.active .tile-sub { color: #3a3a3c; }
 
 /* rows */
 /* no card boxes: rows and the system block sit straight on the panel, divided by hairlines */
@@ -61,16 +62,21 @@ button.opt.selected .opt-text { font-weight: bold; }
 .app-name { color: #a1a1a6; padding: 2px 4px 0 4px; }
 .batt-pct { font-size: 22px; font-weight: bold; }
 
-/* system card */
-button.stat-grid {
+/* metrics strip pinned above the power buttons: label + value, a thin square bar, a dim detail line */
+button.metrics {
     background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none;
-    padding: 12px 8px 10px 8px; text-shadow: none;
+    padding: 12px 14px; text-shadow: none;
 }
-button.stat-grid:hover { background-color: #1c1c1e; }
-.stat-val { font-size: 16px; font-weight: bold; margin-top: 4px; }
-.stat-val.warn { color: #ffd60a; }
-.stat-val.crit { color: #ff453a; }
-.stat-cap { color: #a1a1a6; font-size: 11px; }
+button.metrics:hover { background-color: #1c1c1e; }
+.metric-cap { color: #a1a1a6; font-size: 12px; letter-spacing: 1px; }
+.metric-val { font-size: 16px; font-weight: bold; }
+.metric-val.warn { color: #ffd60a; }
+.metric-val.crit { color: #ff453a; }
+.metric-sub { color: #a1a1a6; font-size: 12px; }
+progressbar trough { min-height: 4px; background-color: #2c2c2e; border: none; border-radius: 0; }
+progressbar progress { min-height: 4px; background-color: #f2f2f7; border: none; border-radius: 0; }
+progressbar.warn progress { background-color: #ffd60a; }
+progressbar.crit progress { background-color: #ff453a; }
 
 /* tabs */
 .tabbar { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
@@ -84,7 +90,7 @@ button.tab.active { border-bottom-color: #ffffff; }
 button.tab.active label { color: #ffffff; font-weight: bold; }
 
 /* notifications tab */
-.notif-head { padding: 4px 2px 8px 6px; }
+.notif-head { padding: 4px 6px 8px 6px; }
 button.chip {
     background-image: none; background-color: transparent; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 0;
     box-shadow: none; padding: 2px 10px; min-height: 28px; text-shadow: none;
@@ -97,14 +103,49 @@ button.chip:disabled { opacity: 0.35; }
 .notif.critical { border-left: 2px solid #ff453a; padding-left: 10px; }
 .notif-app { color: #a1a1a6; font-size: 12px; }
 .notif-sum { font-weight: bold; }
-.notif-body { color: #d1d1d6; font-size: 13px; }
+.notif-body { color: #d1d1d6; font-size: 12px; }
 button.notif-x { background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none; padding: 4px; min-width: 0; min-height: 0; }
 button.notif-x:hover { background-color: #1c1c1e; }
 
 /* keyboard focus */
-button:focus, button.tile:focus, button.row-head:focus, button.opt:focus, button.stat-grid:focus, button.tab:focus, button.chip:focus, button.notif-x:focus, button.danger:focus {
+button:focus, button.tile:focus, button.row-head:focus, button.opt:focus, button.metrics:focus, button.tab:focus, button.chip:focus, button.icon-btn:focus, button.notif-x:focus, button.danger:focus {
     outline: 3px solid #0a84ff; outline-offset: -3px;
 }
 
 /* no dashed scroll indicators at the edges */
 undershoot.top, undershoot.bottom, overshoot.top, overshoot.bottom { background: none; }
+
+/* inline forms in the Wi-Fi and Bluetooth popovers */
+entry.qs-entry {
+    background-image: none; background-color: #000000; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 0; box-shadow: none;
+    padding: 6px 10px; min-height: 24px; color: #f2f2f7; caret-color: #ffffff;
+}
+entry.qs-entry:focus { border-color: #ffffff; }
+button.icon-btn {
+    background-image: none; background-color: transparent; border: none; border-radius: 0; box-shadow: none;
+    padding: 4px 8px; min-width: 24px; min-height: 36px; text-shadow: none;
+}
+button.icon-btn:hover { background-color: #1c1c1e; }
+button.icon-btn.armed { background-color: #ff453a; }
+button.icon-btn.armed:hover { background-color: #ff6961; }
+.danger-text { color: #000000; font-weight: bold; font-size: 12px; }
+.form { padding: 4px 10px 10px 40px; }
+.form-actions { padding-top: 6px; }
+button.chip.on:focus { outline-color: #0a84ff; }
+.section-h { color: #a1a1a6; font-size: 12px; letter-spacing: 1px; padding: 8px 0 2px 0; }
+.pair-code { font-size: 28px; font-weight: bold; letter-spacing: 6px; padding: 4px 0; }
+
+/* power buttons: a colour on hover and on keyboard selection (blue for lock / sleep, red for the ones that end the session) */
+button.tile.pw.pw-calm:hover, button.tile.pw.pw-calm:focus { background-color: #0a84ff; }
+button.tile.pw.pw-warn:hover, button.tile.pw.pw-warn:focus { background-color: #ff453a; }
+button.tile.pw:hover label, button.tile.pw:focus label { color: #ffffff; }
+button.tile.pw:focus { outline: none; }  /* the colour fill alone shows the selection: no border */
+button.tile.pw label { font-size: 12px; }
+
+/* a logged notification opens its app on click */
+.notif:hover { background-color: #1c1c1e; }
+/* the page scrollbar is always visible and thin, so it is clear that a long list scrolls */
+scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
+scrollbar { background: transparent; border: none; }
+scrollbar slider { min-width: 4px; min-height: 40px; background-color: #48484a; border: none; border-radius: 0; margin: 0; }
+scrollbar slider:hover { background-color: #8e8e93; }

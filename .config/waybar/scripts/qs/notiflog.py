@@ -58,6 +58,7 @@ def parse_notify(args, now=None):
         "summary": summary,
         "body": body,
         "icon": str(icon or ""),
+        "entry": str(hints.get("desktop-entry") or ""),  # the sender's .desktop id: which window a click should open
         "urgency": urgency if isinstance(urgency, int) and 0 <= urgency <= 2 else 1,
         "time": int(time.time() if now is None else now),
     }
@@ -143,6 +144,51 @@ def age_text(rec, now=None):
         return f"{secs // 3600} h"
     days = secs // 86400
     return "yesterday" if days == 1 else f"{days} d"
+
+
+def _norm(name):
+    return (name or "").lower().removesuffix(".desktop").strip()
+
+
+def find_window(tree, rec):
+    """Id of the sway window that belongs to a notification's sender (desktop entry or app name), or None.
+    Exact app_id / class first, then a name that contains the other (org.telegram.desktop vs telegram-desktop is not
+    needed: 'telegram' is inside both)."""
+    keys = [k for k in (_norm(rec.get("entry")), _norm(rec.get("app"))) if k]
+    wins = []
+
+    def walk(n):
+        for c in n.get("nodes", []) + n.get("floating_nodes", []):
+            walk(c)
+        if n.get("pid") and (n.get("app_id") or (n.get("window_properties") or {}).get("class")):
+            wins.append((_norm(n.get("app_id") or n["window_properties"]["class"]), n["id"]))
+    walk(tree)
+    for exact in (True, False):
+        for key in keys:
+            for ident, wid in wins:
+                if (ident == key) if exact else (len(key) >= 4 and (key in ident or ident in key)):
+                    return wid
+    return None
+
+
+def open_source(rec):
+    """A click on a logged notification: focus the sender's window; if it has none (a tray app), start its desktop entry,
+    which makes a single-instance app show itself. True when something was done."""
+    import json
+    import subprocess
+    try:
+        out = subprocess.run(["swaymsg", "-t", "get_tree"], capture_output=True, text=True, timeout=3).stdout
+        wid = find_window(json.loads(out), rec)
+        if wid:
+            subprocess.run(["swaymsg", f"[con_id={wid}] focus"], capture_output=True, timeout=3)
+            return True
+        if rec.get("entry"):
+            subprocess.Popen(["gtk-launch", _norm(rec["entry"])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            return True
+    except Exception:
+        pass
+    return False
 
 
 def _swaync(method, args=None):

@@ -6,7 +6,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("Pango", "1.0")
-from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo  # noqa: E402
 
 import icons  # noqa: E402
 
@@ -68,6 +69,7 @@ class Slider(Gtk.DrawingArea):
         self.value = 0.0
         self.icon = icon
         self.dimmed = False
+        self.show_value = True
         self.on_change, self.on_icon = on_change, on_icon
         self.dragging = False
         self.set_size_request(-1, self.H)
@@ -183,6 +185,21 @@ class Slider(Gtk.DrawingArea):
             cr.set_source_surface(surf, ix, iy)
             cr.paint()
             cr.restore()
+        if self.show_value:  # the level as a number at the right end: dark on the fill, light on the track
+            lay = self.create_pango_layout(f"{round(self.value * 100)}%")
+            lay.set_font_description(Pango.FontDescription("JetBrainsMono Nerd Font Bold 12"))
+            tw, th = lay.get_pixel_size()
+            tx, ty = w - 16 - tw, (h - th) / 2
+            for rgb, x0, x1 in (((0, 0, 0), 0, fw), ((0.95, 0.95, 0.97), fw, w)):
+                if x1 <= x0:
+                    continue
+                cr.save()
+                cr.rectangle(x0, 0, x1 - x0, h)
+                cr.clip()
+                cr.set_source_rgb(*rgb)
+                cr.move_to(tx, ty)
+                PangoCairo.show_layout(cr, lay)
+                cr.restore()
         if self.has_focus():
             rounded(cr, 1.5, 1.5, w - 3, h - 3, 0)
             cr.set_source_rgb(*FOCUS)
@@ -233,14 +250,18 @@ class Tile(Gtk.Button):
         self.img = Gtk.Image()
         self.lbl = label("", "tile-label", xalign=0.5)
         self.lbl.set_max_width_chars(9)
+        self.sub = label("", "tile-sub", xalign=0.5)  # optional second line (the Wi-Fi tile's IP address)
+        self.sub.set_max_width_chars(13)
+        self.sub.set_no_show_all(True)
         box.pack_start(self.img, False, False, 0)
         box.pack_start(self.lbl, False, False, 0)
+        box.pack_start(self.sub, False, False, 0)
         self.add(box)
         self.connect("clicked", lambda *_: on_click())
         self.state = None
 
-    def set_state(self, active, icon, text, enabled=True):
-        key = (active, icon, text, enabled)
+    def set_state(self, active, icon, text, enabled=True, sub=""):
+        key = (active, icon, text, enabled, sub)
         if key == self.state:
             return
         self.state = key
@@ -248,6 +269,8 @@ class Tile(Gtk.Button):
         (ctx.add_class if active else ctx.remove_class)("active")
         set_icon(self.img, icon + "-fill" if active else icon, 28, DARK if active else LIGHT)  # filled glyph when on, like SF Symbols
         self.lbl.set_text(text)
+        self.sub.set_text(sub)
+        self.sub.set_visible(bool(sub))
         self.set_sensitive(enabled)
         acc = self.get_accessible()
         if acc:
@@ -352,3 +375,146 @@ def scroller(max_h=250):
     sw.set_max_content_height(max_h)
     sw.set_shadow_type(Gtk.ShadowType.NONE)
     return sw
+
+
+def list_row(icon, text, sub="", selected=False, on_click=None, trail=None, actions=()):
+    """A device or network row: [icon] text / sub [trail icon] [check], then optional small buttons (Forget...).
+    Returns the row box; row.main is the tappable part."""
+    row = Gtk.Box()
+    main = Gtk.Button()
+    main.set_relief(Gtk.ReliefStyle.NONE)
+    main.get_style_context().add_class("opt")
+    if selected:
+        main.get_style_context().add_class("selected")
+    hb = Gtk.Box(spacing=10)
+    hb.pack_start(icon_image(icon, 20, LIGHT), False, False, 0)
+    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    col.set_valign(Gtk.Align.CENTER)
+    col.pack_start(label(text, "opt-text"), False, False, 0)
+    if sub:
+        col.pack_start(label(sub, "opt-sub"), False, False, 0)
+    hb.pack_start(col, True, True, 0)
+    if trail:
+        hb.pack_start(icon_image(trail, 16, DIM), False, False, 0)
+    check = Gtk.Image()
+    set_icon(check, "check" if selected else None, 18, LIGHT)
+    check.set_valign(Gtk.Align.CENTER)
+    hb.pack_end(check, False, False, 0)
+    main.add(hb)
+    if on_click:
+        main.connect("clicked", lambda *_: on_click())
+    acc = main.get_accessible()
+    if acc:
+        acc.set_name(f"{text}{', ' + sub if sub else ''}{', connected' if selected else ''}")
+    row.pack_start(main, True, True, 0)
+    for a in actions:
+        row.pack_start(a, False, False, 0)
+    row.main = main
+    return row
+
+
+def icon_button(icon, tip, on_click):
+    """A small square icon-only button."""
+    b = Gtk.Button()
+    b.set_relief(Gtk.ReliefStyle.NONE)
+    b.get_style_context().add_class("icon-btn")
+    b.add(icon_image(icon, 18, DIM))
+    b.set_tooltip_text(tip)
+    b.connect("clicked", lambda *_: on_click())
+    acc = b.get_accessible()
+    if acc:
+        acc.set_name(tip)
+    return b
+
+
+class ConfirmButton(Gtk.Button):
+    """A destructive icon button that needs a second tap: the first turns it into a red 'text?' label for 4 seconds."""
+
+    def __init__(self, icon, tip, ask, on_confirm):
+        super().__init__()
+        self.set_relief(Gtk.ReliefStyle.NONE)
+        self.get_style_context().add_class("icon-btn")
+        self.icon, self.tip, self.ask, self.on_confirm = icon, tip, ask, on_confirm
+        self.armed, self.timer = False, 0
+        self.connect("clicked", self.on_tap)
+        self.disarm()
+
+    def on_tap(self, *_):
+        if self.armed:
+            self.disarm()
+            self.on_confirm()
+            return
+        self.armed = True
+        for c in self.get_children():
+            self.remove(c)
+        lb = label(self.ask, "danger-text", ellipsize=False)
+        self.add(lb)
+        self.get_style_context().add_class("armed")
+        self.show_all()
+        self.timer = GLib.timeout_add_seconds(4, self.disarm)
+
+    def disarm(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+        self.timer, self.armed = 0, False
+        for c in self.get_children():
+            self.remove(c)
+        self.add(icon_image(self.icon, 18, DIM))
+        self.get_style_context().remove_class("armed")
+        self.set_tooltip_text(self.tip)
+        acc = self.get_accessible()
+        if acc:
+            acc.set_name(self.tip)
+        self.show_all()
+        return False
+
+
+def secret_entry(placeholder, on_activate):
+    """A password box with a show / hide eye. Returns (box, entry)."""
+    box = Gtk.Box()
+    entry = Gtk.Entry()
+    entry.set_placeholder_text(placeholder)
+    entry.set_visibility(False)
+    entry.get_style_context().add_class("qs-entry")
+    entry.connect("activate", lambda *_: on_activate())
+    eye = Gtk.ToggleButton()
+    eye.set_relief(Gtk.ReliefStyle.NONE)
+    eye.get_style_context().add_class("icon-btn")
+    eye.add(icon_image("eye", 18, DIM))
+    eye.set_tooltip_text("Show password")
+
+    def flip(b):
+        entry.set_visibility(b.get_active())
+        for c in b.get_children():
+            b.remove(c)
+        b.add(icon_image("eye-slash" if b.get_active() else "eye", 18, DIM))
+        b.show_all()
+    eye.connect("toggled", flip)
+    box.pack_start(entry, True, True, 0)
+    box.pack_start(eye, False, False, 0)
+    return box, entry
+
+
+def text_entry(placeholder, on_activate):
+    entry = Gtk.Entry()
+    entry.set_placeholder_text(placeholder)
+    entry.get_style_context().add_class("qs-entry")
+    entry.connect("activate", lambda *_: on_activate())
+    return entry
+
+
+def chip(text, on_click, primary=False, icon=None):
+    """A square bordered button; primary = white fill."""
+    b = Gtk.Button()
+    b.set_relief(Gtk.ReliefStyle.NONE)
+    ctx = b.get_style_context()
+    ctx.add_class("chip")
+    if primary:
+        ctx.add_class("on")
+    hb = Gtk.Box(spacing=6)
+    if icon:
+        hb.pack_start(icon_image(icon, 16, DARK if primary else LIGHT), False, False, 0)
+    hb.pack_start(label(text, ellipsize=False), False, False, 0)
+    b.add(hb)
+    b.connect("clicked", lambda *_: on_click())
+    return b

@@ -126,10 +126,37 @@ def rescan():
     proc.run(["nmcli", "dev", "wifi", "rescan"], timeout=5)
 
 
-def connect(net, known):
-    """Connect to net. Returns an error line, or '' on success. A new secured network opens the editor."""
-    if net.secure and net.ssid not in known:
-        proc.spawn(["nm-connection-editor"])
-        return ""
-    rc, _o, err = proc.run(["nmcli", "dev", "wifi", "connect", net.ssid], timeout=20)
-    return "" if rc == 0 else one_line_error(err or _o)
+def signal_icon(sig):
+    """Phosphor icon name for a 0-100 signal strength."""
+    return "wifi-high" if sig >= 70 else "wifi-medium" if sig >= 45 else "wifi-low" if sig >= 20 else "wifi-none"
+
+
+def friendly_error(text):
+    """An nmcli failure as one short line a person can act on."""
+    t = (text or "").lower()
+    if "secrets were required" in t or "password" in t and "invalid" in t or "802-1x" in t and "fail" in t:
+        return "Wrong password"
+    if "no network with ssid" in t:
+        return "Network not in range"
+    if "timeout" in t or "timed out" in t:
+        return "Timed out, try again"
+    return one_line_error(text)
+
+
+def connect(net, known, password=None, hidden=False):
+    """Connect to net (a Network, or anything with .ssid and .secure). Returns an error line, or '' on success.
+    A new secured network needs a password; it goes to nmcli on stdin, never in the argument list."""
+    ssid = net.ssid
+    if net.secure and ssid not in known and not password:
+        return "Password needed"
+    argv = ["nmcli", "--ask", "dev", "wifi", "connect", ssid] if password else ["nmcli", "dev", "wifi", "connect", ssid]
+    if hidden:
+        argv += ["hidden", "yes"]
+    rc, o, err = proc.run(argv, timeout=30, stdin_text=(password + "\n") if password else None)
+    return "" if rc == 0 else friendly_error(err or o)
+
+
+def forget(ssid):
+    """Delete the saved connection for ssid (this also disconnects it). Returns an error line or ''."""
+    rc, o, err = proc.run(["nmcli", "connection", "delete", "id", ssid], timeout=8)
+    return "" if rc == 0 else friendly_error(err or o)

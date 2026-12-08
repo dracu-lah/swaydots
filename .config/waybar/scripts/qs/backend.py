@@ -8,6 +8,7 @@ from typing import Optional
 
 import audio
 import battery
+import bluez
 import bt
 import net
 import power
@@ -78,7 +79,25 @@ class Backend:
         return net.networks(), net.saved()
 
     def bt_devices(self):
-        return bt.devices()
+        return bluez.devices()
+
+    def bt_scan(self, on):
+        bluez.scan(on)
+
+    def bt_pair(self, dev):
+        return bluez.pair(dev)
+
+    def bt_toggle(self, dev):
+        return bluez.connect_toggle(dev)
+
+    def bt_forget(self, dev):
+        return bluez.forget(dev)
+
+    def bt_profiles(self, mac):
+        return audio.bt_card(mac)
+
+    def bt_set_profile(self, card, profile):
+        return audio.set_card_profile(card, profile)
 
     def do(self, fn, *args):
         return fn(*args)
@@ -122,13 +141,13 @@ class DemoBackend(Backend):
             brightness=power.Backlight("intel_backlight", 64, 61440, 96000), kbd=power.Backlight("dell::kbd_backlight", 1, 1, 2),
             wifi_on=True, ssid="Dracu Fi", ip="10.27.27.27", bt_on=True, bt_name="WH-1000XM4",
             night=None, awake=False, dnd=False, profile="reset", sinks=sinks, sources=sources, streams=[],
-            battery=battery.Battery(82, "discharging", 3.4, 91, 112),
+            battery=battery.Battery(82, "discharging", 3.4, 91, 112, 7.4),
             stats=stats.Stats(cpu=44, temp=74, mem_used=17.7, mem_total=30.8, disk_used=259, disk_total=499,
                               load="3.10 3.42 3.38", uptime="3d 4h"))
         if v == "muted":
             s.sink, s.source = audio.Level(62, True), audio.Level(55, True)
             sinks[0].muted = sources[0].muted = True
-            s.battery = battery.Battery(14, "discharging", 0.4, 88, 240)
+            s.battery = battery.Battery(14, "discharging", 0.4, 88, 240, 11.2)
             s.dnd, s.night, s.awake = True, 4500, True
             s.timer_until = dt.datetime.now() + dt.timedelta(minutes=30)
             s.profile = "powersave"
@@ -141,7 +160,7 @@ class DemoBackend(Backend):
         elif v == "streams":
             s.streams = [audio.Stream(112, "Firefox", "Lofi stream", 50, False), audio.Stream(130, "mpv", "", 100, True)]
         elif v == "charging":
-            s.battery = battery.Battery(47, "charging", 1.2, 91, 112)
+            s.battery = battery.Battery(47, "charging", 1.2, 91, 112, 28.4, 65)
             s.recording = True
         return s
 
@@ -151,8 +170,30 @@ class DemoBackend(Backend):
         return n, {"Dracu Fi", "CORONA WiFi"}
 
     def bt_devices(self):
-        return [bt.Device("41:42", "WH-1000XM4", True), bt.Device("00:1B", "Logitech MX Keys"),
-                bt.Device("AA:BB", "JBL Flip 6")]
+        d = bluez.Dev
+        return [d("/d/1", "41:42:4B:01:02:03", "WH-1000XM4", "audio-headset", True, True, True, -48, 85),
+                d("/d/2", "00:1B:44:11:3A:B7", "Logitech MX Keys", "input-keyboard", True, False, True, None, 60),
+                d("/d/3", "AA:BB:CC:00:11:22", "JBL Flip 6", "audio-card", True, False, True),
+                d("/d/4", "5C:E9:1E:01:02:03", "Pixel 8", "phone", False, False, False, -58),
+                d("/d/5", "F4:5C:89:AA:BB:CC", "Magic Mouse", "input-mouse", False, False, False, -71)]
+
+    def bt_scan(self, on):
+        pass
+
+    def bt_pair(self, dev):
+        return ""
+
+    def bt_toggle(self, dev):
+        return ""
+
+    def bt_forget(self, dev):
+        return ""
+
+    def bt_profiles(self, mac):
+        return "bluez_card.demo", "High quality", {"High quality": "a2dp-sink", "Headset": "headset-head-unit"}
+
+    def bt_set_profile(self, card, profile):
+        return ""
 
     def do(self, fn, *args):
         return ""

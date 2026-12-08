@@ -116,3 +116,37 @@ def set_default(kind, name):
 
 def set_stream_volume(index, pct):
     proc.run(["pactl", "set-sink-input-volume", str(index), f"{max(0, min(100, int(pct)))}%"])
+
+
+# ---- Bluetooth sound profile (PipeWire / PulseAudio card profiles) ----
+def bt_profiles(cards, mac):
+    """From `pactl -f json list cards` (parsed) and a MAC: (card name, active label, {label: profile}) or None.
+    Labels: 'High quality' (A2DP, music) and 'Headset' (HFP / HSP, calls with a microphone)."""
+    key = f"bluez_card.{mac.upper().replace(':', '_')}"
+    for c in cards or []:
+        if c.get("name") != key:
+            continue
+        profs = {n: p for n, p in (c.get("profiles") or {}).items() if p.get("available") not in (False, "no")}
+
+        def best(prefix):
+            names = [n for n in profs if n.startswith(prefix)]
+            return max(names, key=lambda n: profs[n].get("priority", 0)) if names else None
+        opts = {lbl: p for lbl, p in (("High quality", best("a2dp-sink")), ("Headset", best("headset-head-unit"))) if p}
+        active = c.get("active_profile") or ""
+        label = "High quality" if active.startswith("a2dp") else "Headset" if active.startswith("headset") else ""
+        return c["name"], label, opts
+    return None
+
+
+def bt_card(mac):
+    out = proc.out(["pactl", "-f", "json", "list", "cards"], timeout=4)
+    try:
+        return bt_profiles(json.loads(out or "[]"), mac)
+    except ValueError:
+        return None
+
+
+def set_card_profile(card, profile):
+    """Returns an error line or ''."""
+    rc, _o, _e = proc.run(["pactl", "set-card-profile", card, profile], timeout=6)
+    return "" if rc == 0 else "Could not switch the sound profile"

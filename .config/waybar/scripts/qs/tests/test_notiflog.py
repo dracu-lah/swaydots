@@ -144,5 +144,31 @@ class Files(unittest.TestCase):
             os.environ.pop("DBUS_SESSION_BUS_ADDRESS")
 
 
+class FindWindow(unittest.TestCase):
+    TREE = {"nodes": [{"nodes": [
+        {"id": 11, "pid": 1, "app_id": "Alacritty", "nodes": []},
+        {"id": 12, "pid": 2, "app_id": "org.telegram.desktop", "nodes": []},
+        {"id": 13, "pid": 3, "app_id": None, "window_properties": {"class": "Zen"}, "nodes": []}]}], "floating_nodes": []}
+
+    def test_desktop_entry_matches_app_id(self):
+        self.assertEqual(notiflog.find_window(self.TREE, {"entry": "org.telegram.desktop", "app": "Telegram Desktop"}), 12)
+
+    def test_app_name_is_the_fallback(self):
+        self.assertEqual(notiflog.find_window(self.TREE, {"entry": "", "app": "alacritty"}), 11)
+        self.assertEqual(notiflog.find_window(self.TREE, {"entry": "", "app": "Telegram"}), 12)  # contained in the app_id
+
+    def test_x11_class_and_no_match(self):
+        self.assertEqual(notiflog.find_window(self.TREE, {"entry": "zen.desktop", "app": ""}), 13)
+        self.assertIsNone(notiflog.find_window(self.TREE, {"entry": "", "app": "Signal"}))
+        self.assertIsNone(notiflog.find_window(self.TREE, {"entry": "", "app": ""}))
+
+    def test_short_names_do_not_match_by_substring(self):
+        self.assertIsNone(notiflog.find_window(self.TREE, {"entry": "", "app": "al"}))
+
+    def test_desktop_entry_is_logged(self):
+        rec, _ = notiflog.parse_notify(["Telegram", 0, "", "Hi", "x", [], {"desktop-entry": "org.telegram.desktop"}, -1])
+        self.assertEqual(rec["entry"], "org.telegram.desktop")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,11 +12,12 @@ from gi.repository import GLib, Gtk  # noqa: E402
 import audio  # noqa: E402
 import battery  # noqa: E402
 import bt  # noqa: E402
+import bt_ui  # noqa: E402
 import icons  # noqa: E402
 import net  # noqa: E402
 import power  # noqa: E402
 import proc  # noqa: E402
-import stats  # noqa: E402
+import wifi_ui  # noqa: E402
 from widgets import (DIM, LIGHT, Latest, Row, Slider, Tile, clear, icon_image, label, option,  # noqa: E402
                      scroller, set_icon)
 
@@ -34,7 +35,7 @@ ROWS = [  # id, icon, title
 
 
 SOUND_ROWS = ("out", "in", "mic", "apps")  # not in the full panel: the bar icons cover them
-SECTIONS = {"out": ("out",), "in": ("in",), "bri": ()}  # --section: the only rows each popover shows
+SECTIONS = {"out": ("out",), "in": ("in",), "bri": (), "wifi": ("wifi",), "bt": ("bt",)}  # --section: the only rows each popover shows
 
 
 def section_visible(vis, section):
@@ -86,9 +87,9 @@ class Content(Gtk.Box):
         # first paint: the last snapshot if there is one, else a fast one without the slow power-profile query
         self.snap = LAST_SNAP or backend.snapshot(slow=False, profile=self.state.get("profile"))
         self.sig, self.rows, self.pulse_frame = {}, {}, 0
-        self.known, self.wifi_err, self.bt_err = set(), "", ""
         self.awake_tap, self.hold_awake = 0.0, 0.0
         self.alive = True
+        self.on_render = None  # Tabs hooks its metrics strip here
         self.connect("destroy", lambda *_: setattr(self, "alive", False))  # timers and late snapshots stop with the window
         self.get_style_context().add_class("qs-page")
         self.set_size_request(380, -1)
@@ -101,7 +102,6 @@ class Content(Gtk.Box):
         self.pack_start(self.vol, False, False, 0)
         self.pack_start(self.bri, False, False, 0)
         self.build_tiles()
-        self.build_system()
         self.build_rows()
         if self.section:
             expand = SECTIONS[self.section]
@@ -116,13 +116,22 @@ class Content(Gtk.Box):
             self.pack_start(rule, False, False, 0)
             self.pack_start(option("Sound settings", icon="sliders-horizontal", secondary="pavucontrol",
                                    on_click=lambda: self.launch(["pavucontrol", "-t", tab])), False, False, 0)
+        if self.section in ("wifi", "bt"):  # last item of a network popover: the full manager (new networks, pairing)
+            name, icon, cmd = (("Network settings", "wifi-high", ["nm-connection-editor"]) if self.section == "wifi"
+                               else ("Bluetooth settings", "bluetooth", ["blueman-manager"]))
+            self.pop_power = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # "Turn on / off", rebuilt when the radio changes
+            self.pack_start(self.pop_power, False, False, 0)
+            rule = Gtk.Separator()
+            rule.get_style_context().add_class("row-sep")
+            self.pack_start(rule, False, False, 0)
+            self.pack_start(option(name, icon=icon, secondary=cmd[0], on_click=lambda: self.launch(cmd)), False, False, 0)
         self.show_all()
-        if self.section:  # sound popover: only the volume slider and its device rows
-            hidden = (self.grid, *self.sys_widgets) + (() if self.section == "bri" else (self.bri,))
+        if self.section:  # popover: only its own rows (the sound ones also keep the volume slider)
+            hidden = (self.grid,) + (() if self.section == "bri" else (self.bri,))
             for w in hidden:
                 w.set_no_show_all(True)
                 w.hide()
-            if self.section in ("in", "bri"):
+            if self.section in ("in", "bri", "wifi", "bt"):
                 self.vol.set_no_show_all(True)
                 self.vol.hide()
         self.render()
@@ -188,74 +197,6 @@ class Content(Gtk.Box):
         self.close()
         self.be.spawn(argv, delay=0.3)
 
-    # ---- system card: network name + IP, then CPU / temperature / memory / disk ----
-    def build_system(self):
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        card.get_style_context().add_class("rows")
-        net_btn = Gtk.Button()
-        net_btn.set_relief(Gtk.ReliefStyle.NONE)
-        net_btn.get_style_context().add_class("row-head")
-        hb = Gtk.Box(spacing=12)
-        self.sys_net_img = icon_image("wifi-high", 22, LIGHT)
-        self.sys_net = label("", "row-title")
-        self.sys_ip = label("", "row-value", xalign=1.0)
-        hb.pack_start(self.sys_net_img, False, False, 0)
-        hb.pack_start(self.sys_net, False, False, 0)
-        hb.pack_start(self.sys_ip, True, True, 0)
-        net_btn.add(hb)
-        net_btn.connect("clicked", lambda *_: self.copy_ip())
-        card.pack_start(net_btn, False, False, 0)
-        sep = Gtk.Separator()
-        sep.get_style_context().add_class("row-sep")
-        card.pack_start(sep, False, False, 0)
-        btn = Gtk.Button()
-        btn.set_relief(Gtk.ReliefStyle.NONE)
-        btn.get_style_context().add_class("stat-grid")
-        grid = Gtk.Grid(column_homogeneous=True, column_spacing=4)
-        self.stat_vals = {}
-        for i, (kid, icon, cap) in enumerate((("cpu", "cpu", "CPU"), ("temp", "thermometer-simple", "TEMP"),
-                                              ("mem", "memory", "MEM"), ("disk", "hard-drives", "DISK"))):
-            grid.attach(icon_image(icon, 20, DIM), i, 0, 1, 1)
-            v = label("", "stat-val", xalign=0.5, ellipsize=False)
-            self.stat_vals[kid] = v
-            grid.attach(v, i, 1, 1, 1)
-            grid.attach(label(cap, "stat-cap", xalign=0.5), i, 2, 1, 1)
-        btn.add(grid)
-        btn.connect("clicked", lambda *_: self.launch(["alacritty", "--class", "float-tool", "-e", "btop"]))
-        card.pack_start(btn, False, False, 0)
-        self.sys_tip = btn
-        self.pack_start(card, False, False, 0)
-        rule = Gtk.Separator()
-        rule.get_style_context().add_class("row-sep")
-        self.pack_start(rule, False, False, 0)
-        self.sys_widgets = (card, rule)
-
-    def copy_ip(self):
-        if self.snap.ip:
-            self.be.spawn(["sh", "-c", 'printf %s "$1" | wl-copy && notify-send -t 2000 "IP copied" "$1"', "sh", self.snap.ip])
-
-    def render_system(self):
-        s = self.snap
-        on = bool(s.wifi_on) and bool(s.ssid)
-        self.sys_net.set_text(s.ssid if on else "Not connected" if s.wifi_on is not None else "Network")
-        self.sys_ip.set_text(s.ip if on else "")
-        set_icon(self.sys_net_img, "wifi-high" if on else "wifi-slash", 22, LIGHT)
-        st = s.stats
-        if not st:
-            return
-        text = {"cpu": f"{st.cpu}%", "temp": f"{st.temp}°C" if st.temp is not None else "n/a",
-                "mem": f"{st.mem_used:.1f}G", "disk": f"{st.disk_used:.0f}G"}
-        for kid, w in self.stat_vals.items():
-            w.set_text(text[kid])
-            ctx = w.get_style_context()
-            for c in ("warn", "crit"):
-                ctx.remove_class(c)
-            lv = stats.level(kid, st)
-            if lv:
-                ctx.add_class(lv)
-        self.sys_tip.set_tooltip_text(f"Load {st.load}   Memory {st.mem_used:.1f} of {st.mem_total:.1f} GB   "
-                                      f"Disk {st.disk_used:.0f} of {st.disk_total:.0f} GB   Up {st.uptime}\nTap: open btop")
-
     # ---- tiles ----
     def build_tiles(self):
         self.grid = Gtk.Grid(column_spacing=6, row_spacing=6, column_homogeneous=True)
@@ -310,7 +251,7 @@ class Content(Gtk.Box):
         s = self.snap
         t = self.tiles
         t["wifi"].set_state(bool(s.wifi_on), "wifi-high" if s.wifi_on else "wifi-slash",
-                            (s.ssid or "Wi-Fi") if s.wifi_on else "Wi-Fi")
+                            (s.ssid or "Wi-Fi") if s.wifi_on else "Wi-Fi", sub=s.ip if s.wifi_on and s.ssid else "")
         t["bt"].set_state(bool(s.bt_on), "bluetooth" if s.bt_on else "bluetooth-slash",
                           (s.bt_name or "Bluetooth") if s.bt_on else "Bluetooth")
         t["night"].set_state(bool(s.night), "moon-stars", "Night")
@@ -350,23 +291,12 @@ class Content(Gtk.Box):
         self.apps_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         r["apps"].body.pack_start(self.apps_box, False, False, 0)
         self.app_sliders = {}
-        # wifi / bluetooth bodies: a list, a status line, a footer
-        self.wifi_list = scroller()
-        self.wifi_inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        self.wifi_list.add(self.wifi_inner)
-        self.wifi_inner.scroller = self.wifi_list
-        self.wifi_status = label("", "status")
-        self.wifi_ip = label("", "status")
-        r["wifi"].body.pack_start(self.wifi_list, False, False, 0)
-        r["wifi"].body.pack_start(self.wifi_status, False, False, 0)
-        r["wifi"].body.pack_start(self.wifi_ip, False, False, 0)
-        self.bt_list = scroller()
-        self.bt_inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        self.bt_list.add(self.bt_inner)
-        self.bt_inner.scroller = self.bt_list
-        self.bt_status = label("", "status")
-        r["bt"].body.pack_start(self.bt_list, False, False, 0)
-        r["bt"].body.pack_start(self.bt_status, False, False, 0)
+        # wifi body (its own widget: wifi_ui.py) and bluetooth body: a list, a status line
+        self.wifi = wifi_ui.WifiBody(self.be, on_changed=self.refresh_soon)
+        r["wifi"].body.pack_start(self.wifi, False, False, 0)
+        self.bt = bt_ui.BtBody(self.be, on_changed=self.refresh_soon, reveal=self.reveal_bt,
+                               listen=self.section in (None, "bt"))
+        r["bt"].body.pack_start(self.bt, False, False, 0)
         # battery body
         self.batt_img = Gtk.Image()
         self.batt_pct = label("", "batt-pct")
@@ -375,8 +305,7 @@ class Content(Gtk.Box):
         self.batt_lines.set_line_wrap(True)
         hb = Gtk.Box(spacing=14)
         hb.set_margin_start(10)
-        for w in (self.batt_lines, self.wifi_ip):
-            w.set_margin_start(10)
+        self.batt_lines.set_margin_start(10)
         hb.pack_start(self.batt_img, False, False, 0)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         col.pack_start(self.batt_pct, False, False, 0)
@@ -393,9 +322,9 @@ class Content(Gtk.Box):
             save_state(self.state)
         if opened:
             if row.rid == "wifi":
-                self.load_wifi()
+                self.wifi.load()
             elif row.rid == "bt":
-                self.load_bt()
+                self.bt.load()
             self.render_bodies()
 
     def set_options(self, rid, items, box=None):
@@ -474,61 +403,13 @@ class Content(Gtk.Box):
         self.fire(power.set_kbd, lv)
         self.render()
 
-    # wifi
-    def load_wifi(self):
-        say(self.wifi_status, "Scanning...")
-        self.be.bg(self.be.wifi_networks, self.fill_wifi)
-
-    def fill_wifi(self, res):
-        nets, self.known = res if res else ([], set())
-        say(self.wifi_status, self.wifi_err or ("" if nets else "No networks found"), bool(self.wifi_err))
-        self.sig.pop("wifi", None)
-        self.set_options("wifi", [(f"{n.ssid}", n.in_use, "wifi-high", lambda n=n: self.pick_wifi(n)) for n in nets],
-                         self.wifi_inner)
-
-    def pick_wifi(self, n):
-        self.wifi_err = ""
-        say(self.wifi_status, f"Connecting to {n.ssid}...")
-
-        def done(err):
-            self.wifi_err = err or ""
-            say(self.wifi_status, self.wifi_err, bool(err))
-            if not err:
-                self.load_wifi()
-                self.refresh_soon()
-        self.be.bg(lambda: self.be.do(net.connect, n, self.known), done)
-
-    def render_wifi_footer(self):
-        say(self.wifi_ip, f"IP address {self.snap.ip}" if self.snap.ip else "")
-
     # bluetooth
-    def load_bt(self):
-        if not self.snap.bt_on:
-            clear(self.bt_inner)
-            self.bt_list.set_min_content_height(0)
-            self.sig.pop("bt", None)
-            say(self.bt_status, "Bluetooth is off")
-            return
-        say(self.bt_status, "Looking for devices...")
-        self.be.bg(self.be.bt_devices, self.fill_bt)
-
-    def fill_bt(self, devs):
-        devs = devs or []
-        say(self.bt_status, self.bt_err or ("" if devs else "No paired devices"), bool(self.bt_err))
-        self.sig.pop("bt", None)
-        self.set_options("bt", [(d.name, d.connected, "bluetooth", lambda d=d: self.pick_bt(d)) for d in devs], self.bt_inner)
-
-    def pick_bt(self, d):
-        self.bt_err = ""
-        say(self.bt_status, ("Disconnecting " if d.connected else "Connecting to ") + d.name + "...")
-
-        def done(err):
-            self.bt_err = err or ""
-            say(self.bt_status, self.bt_err, bool(err))
-            if not err:
-                self.load_bt()
-                self.refresh_soon()
-        self.be.bg(lambda: self.be.do(bt.toggle_connection, d), done)
+    def reveal_bt(self):
+        """The pairing agent has a question: open the Bluetooth card so it can be answered."""
+        row = self.rows["bt"]
+        if not row.opened:
+            row.set_open(True, notify=False)
+            self.on_row_toggle(row, True, save=False)
 
     # app volume
     def render_apps(self):
@@ -566,12 +447,7 @@ class Content(Gtk.Box):
             set_icon(self.batt_img, "battery-charging" if b.state == "charging" else "battery-low" if b.pct <= 20 else "battery-full", 40, LIGHT)
         self.batt_pct.set_text(f"{b.pct}%")
         self.batt_time.set_text(battery.time_text(b))
-        lines = []
-        if b.health is not None:
-            lines.append(f"Health {b.health}% of design capacity")
-        if b.cycles is not None:
-            lines.append(f"{b.cycles} charge cycles")
-        lines.append(battery.NOTE)
+        lines = battery.detail_lines(b)
         self.batt_lines.set_text("\n".join(lines))
 
     def pulse(self):
@@ -607,7 +483,9 @@ class Content(Gtk.Box):
         n = len(s.streams)
         r["apps"].set_value(f"{n} playing" if n else "None")
         if s.battery:
-            r["battery"].set_value(f"{s.battery.pct}%")
+            r["battery"].set_value(battery.summary(s.battery))
+            r["battery"].set_icon("battery-charging" if s.battery.state == "charging" else "battery-low" if s.battery.pct <= 20
+                                  else "battery-full")
         vis = {"out": bool(s.sinks), "in": bool(s.sources), "wifi": s.wifi_on is not None, "bt": s.bt_on is not None,
                "profile": s.profile is not None, "dnd": s.dnd is not None, "night": True, "mic": s.source is not None,
                "kbd": s.kbd is not None, "apps": True, "battery": s.battery is not None}
@@ -619,7 +497,8 @@ class Content(Gtk.Box):
             r[rid].set_visible(vis[rid])
             r[rid].sep.set_visible(vis[rid] and not first)
             first = first and not vis[rid]
-        self.render_wifi_footer()
+        self.wifi.set_ip(self.snap.ip)
+        self.bt.set_on(self.snap.bt_on)
 
     def render_vol(self):
         s = self.snap
@@ -631,9 +510,26 @@ class Content(Gtk.Box):
         if s.brightness:
             self.bri.set_value(s.brightness.pct / 100)
 
+    def render_popover_power(self):
+        """The wifi / bluetooth popover's own on-off line (the full panel has the tiles for it)."""
+        s = self.snap
+        on, toggle, what, icon, icon_off = ((s.wifi_on, self.t_wifi, "Wi-Fi", "wifi-high", "wifi-slash") if self.section == "wifi"
+                                            else (s.bt_on, self.t_bt, "Bluetooth", "bluetooth", "bluetooth-slash"))
+        if on is None:
+            return
+        if getattr(self, "_pop_on", None) == on:
+            return
+        self._pop_on = on
+        clear(self.pop_power)
+        self.pop_power.pack_start(option(f"Turn {what} {'off' if on else 'on'}", icon=icon if on else icon_off, on_click=toggle), False, False, 0)
+        self.pop_power.show_all()
+
     def render(self):
+        if self.section in ("wifi", "bt"):
+            self.render_popover_power()
         self.render_vol()
         self.render_tiles()
-        self.render_system()
         self.render_rows()
         self.render_bodies()
+        if self.on_render:
+            self.on_render(self.snap)

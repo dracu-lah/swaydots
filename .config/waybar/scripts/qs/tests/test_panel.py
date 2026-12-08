@@ -59,6 +59,11 @@ class Section(unittest.TestCase):
         self.assertEqual(shown("out"), {"out"})
         self.assertEqual(shown("in"), {"in"})
 
+    def test_wifi_and_bluetooth_popovers_show_only_their_row(self):
+        shown = lambda s: {k for k, v in panel.section_visible(self.VIS, s).items() if v}  # noqa: E731
+        self.assertEqual(shown("wifi"), {"wifi"})
+        self.assertEqual(shown("bt"), {"bt"})
+
     def test_filter_keeps_hidden_rows_hidden(self):
         vis = dict(self.VIS, out=False)
         self.assertFalse(panel.section_visible(vis, "out")["out"])

@@ -63,3 +63,30 @@ class Streams(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BtProfiles(unittest.TestCase):
+    CARDS = [{"name": "alsa_card.pci", "active_profile": "off", "profiles": {}},
+             {"name": "bluez_card.41_42_4B_01_02_03", "active_profile": "a2dp-sink-aac",
+              "profiles": {"off": {"priority": 0, "available": True},
+                           "a2dp-sink-sbc": {"priority": 18, "available": True},
+                           "a2dp-sink-aac": {"priority": 19, "available": True},
+                           "a2dp-sink-ldac": {"priority": 20, "available": False},
+                           "headset-head-unit": {"priority": 1, "available": True},
+                           "headset-head-unit-msbc": {"priority": 2, "available": True}}}]
+
+    def setUp(self):  # a test changes the active profile: every test starts from a fresh copy
+        import copy
+        self.CARDS = copy.deepcopy(BtProfiles.CARDS)
+
+    def test_picks_the_best_available_of_each(self):
+        card, active, opts = audio.bt_profiles(self.CARDS, "41:42:4b:01:02:03")
+        self.assertEqual(card, "bluez_card.41_42_4B_01_02_03")
+        self.assertEqual(active, "High quality")
+        self.assertEqual(opts, {"High quality": "a2dp-sink-aac", "Headset": "headset-head-unit-msbc"})  # ldac is unavailable
+
+    def test_headset_active_and_unknown_card(self):
+        self.CARDS[1]["active_profile"] = "headset-head-unit"
+        self.assertEqual(audio.bt_profiles(self.CARDS, "41:42:4B:01:02:03")[1], "Headset")
+        self.assertIsNone(audio.bt_profiles(self.CARDS, "AA:BB:CC:DD:EE:FF"))
+        self.assertIsNone(audio.bt_profiles(None, "AA:BB:CC:DD:EE:FF"))

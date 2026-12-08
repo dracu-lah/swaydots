@@ -11,10 +11,12 @@ def have(tool):
     return shutil.which(tool) is not None
 
 
-def run(argv, timeout=3.0):
-    """Run argv, return (returncode, stdout, stderr). 127 when the tool is missing, 124 on timeout."""
+def run(argv, timeout=3.0, stdin_text=None):
+    """Run argv, return (returncode, stdout, stderr). 127 when the tool is missing, 124 on timeout.
+    stdin_text is fed on stdin (for secrets: never put a password in argv, `ps` shows it)."""
     try:
-        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, input=stdin_text,
+                           stdin=None if stdin_text is not None else subprocess.DEVNULL)
     except FileNotFoundError:
         return MISSING, "", f"{argv[0]}: not found"
     except subprocess.TimeoutExpired:
