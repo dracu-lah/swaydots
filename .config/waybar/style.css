@@ -27,8 +27,10 @@ window#waybar {
 
 /* right: an icon, then its value; groups are separated by the text's right padding */
 
-.wifi-i, .bt-i { padding: 0 5px; }
-.wifi-i { margin-left: 8px; }  /* the gap after the metrics is a margin, so the hover highlight stays symmetric around the icon */
+.bt-i { padding: 0 5px; }
+/* icon + network name is one button: the padding is on the group, the gap between the two is a margin; the group's left margin is the gap after the metrics */
+#wifi { padding: 0 8px; margin-left: 8px; }
+.wifi-i { margin-right: 5px; }
 /* glyph + % is one button: the padding is on the group (the same on both edges), the gap between the two is a margin */
 #bat { padding: 0 12px; }
 .bat-icon { margin-right: 4px; }
@@ -49,12 +51,12 @@ window#waybar {
 #temperature.critical { color: #ff453a; }
 #cpu:hover, #memory:hover, #temperature:hover { background-color: rgba(255, 255, 255, 0.12); }
 
-.wifi-i:hover, .bt-i:hover,
+.bt-i:hover, #wifi:hover,
 #bat:hover, #custom-clock:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 /* the glyph and the % never light up on their own: only the whole button does */
-#bat .bat-icon:hover, #bat #custom-bat-pct:hover {
+#bat .bat-icon:hover, #bat #custom-bat-pct:hover, #wifi .wifi-i:hover, #wifi #custom-wifi-name:hover {
   background: transparent;
 }
 

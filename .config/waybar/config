@@ -15,7 +15,7 @@
     "tray",
     "custom/wf-recorder-status",
     "cpu", "memory", "temperature",
-    "image#wifi-i",
+    "group/wifi",
     "image#bt-i",
     "group/bat"
   ],
@@ -46,7 +46,10 @@
   },
 
   // Wi-Fi and Bluetooth (replace the nm-applet and blueman tray icons): state icons, one tap opens a small popover under the icon with the networks / devices (and a button for the full manager)
+  // Wi-Fi: the signal icon and the network name are one button (group/wifi, like the battery); the name hides while off or not connected, and is cut at 16 characters
+  "group/wifi": { "orientation": "inherit", "modules": ["image#wifi-i", "custom/wifi-name"] },
   "image#wifi-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh wifi", "interval": 5, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section wifi" },
+  "custom/wifi-name": { "exec": "~/.config/waybar/scripts/wifi-name.sh", "interval": 5, "escape": true, "max-length": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section wifi" },
   "image#bt-i": { "exec": "~/.config/waybar/scripts/bar-icon.sh bluetooth", "interval": 5, "size": 16, "tooltip": false, "on-click": "~/.config/waybar/scripts/qs/qs.py --toggle --section bt" },
 
   // Battery: the glyph and the % are one button (group/bat): one hover highlight, one tap opens the quick-settings panel on the

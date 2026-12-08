@@ -35,7 +35,7 @@ laptop currently runs Fedora 43. Use `dnf` equivalents there.
 - Waybar: workspaces on the left, the clock (time + date) alone in the centre, and on the right, left to right,
   groups (no divider lines): the tray (the apps' own icons) and the REC badge (they come and go, so they sit at the left end of the right side and shift nothing) | CPU, RAM, temperature
   (waybar's own `cpu`, `memory`, `temperature` modules, icons drawn from `style.css`; CPU in %, RAM as GB used e.g. `12.5G`; yellow at 80 % CPU / 90 % RAM,
-  red at 85 °C; every value has a fixed `min-length` so a digit more or less moves nothing) | Wi-Fi and Bluetooth state icons | the Apple-style battery
+  red at 85 °C; every value has a fixed `min-length` so a digit more or less moves nothing) | Wi-Fi icon with the network name (`group/wifi`, name hidden while off or not connected, cut at 16 characters) and the Bluetooth state icon | the Apple-style battery
   glyph + % at the far right (`group/bat`: one button, one hover highlight, padding on the group and a margin between the two, no hover text).
   There is no bell or notification count on the bar: read notifications in the panel's Notifications tab (`Super+N`, or any bar tap then the tab; DND `Super+Shift+N`).
   Wi-Fi and Bluetooth are our own icons (`bar-icon.sh wifi|bluetooth`; nm-applet is no longer started; `blueman-applet` still runs for its pairing agent with its tray icon off: `gsettings set org.blueman.general plugin-list "['!StatusNotifierItem']"`): a tap opens a small popover under the
